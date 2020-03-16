@@ -10,6 +10,8 @@
 #include "taisei.h"
 
 #include "stageinfo.h"
+#include "gamesession.h"
+#include "renderer/api.h"
 
 typedef struct StagesExports {
 	struct {
@@ -23,6 +25,9 @@ typedef struct StagesExports {
 		AttackInfo *benchmark_spell;
 	} testing;
 #endif
+
+	// FIXME: exposing it like that feels kind of silly…
+	void (*stagex_draw_boss_portrait_overlay)(SpriteParams *sp, StageInstance *stage);
 } StagesExports;
 
 #ifdef TAISEI_BUILDCONF_DYNSTAGE
