@@ -31,6 +31,9 @@
 #include "memory/scratch.h"
 #include "gfx/fbutil.h"
 
+// TODO separate gameplay stuff
+// BEGIN gameplay
+
 TASK(glider_bullet, {
 	cmplx pos; double dir; double spacing; int interval;
 }) {
@@ -54,7 +57,6 @@ TASK(glider_bullet, {
 			.color = RGBA(0,0,1,1),
 		));
 	}
-
 
 	for(int step = 0;; step++) {
 		int cur_step = step%nstep;
@@ -107,7 +109,7 @@ TASK(glider_fairy, {
 }
 
 /*
- * Obliteration “Infinity Network”
+ * BEGIN Obliteration “Infinity Network”
  *
  * WARNING unfinished crap code!
  */
@@ -381,6 +383,10 @@ TASK_WITH_INTERFACE(stagex_spell_infinity_network, BossAttack) {
 	STALL;
 }
 
+/*
+ * END Obliteration “Infinity Network”
+ */
+
 Boss *stagex_spawn_yumemi(cmplx pos) {
 	Boss *yumemi = create_boss("Okazaki Yumemi", "yumemi", pos);
 	boss_set_portrait(yumemi, "yumemi", NULL, "normal");
@@ -391,6 +397,8 @@ Boss *stagex_spawn_yumemi(cmplx pos) {
 
 TASK(stage_main) {
 	YIELD;
+
+	goto enemies;
 
 	// WAIT(3900);
 	STAGE_BOOKMARK(boss);
@@ -409,11 +417,14 @@ TASK(stage_main) {
 
 	WAIT_EVENT(&STAGE.boss->events.defeated);
 
+enemies:
 	for(int i = 0;;i++) {
 		INVOKE_TASK_DELAYED(60, glider_fairy, 2000, CMPLX(VIEWPORT_W*(i&1), VIEWPORT_H*0.5), 3*I);
 		WAIT(50+100*(i&1));
 	}
 }
+
+// END gameplay
 
 static struct {
 	float plr_yaw;
@@ -428,6 +439,7 @@ static struct {
 
 	struct {
 		Framebuffer *tower_mask;
+		Framebuffer *glitch_mask;
 	} fb;
 
 	float codetex_num_segments;
@@ -629,7 +641,7 @@ static void animate_bg_post_midboss(int anim_time) {
 	}
 }
 
-TASK(animate_bg, NO_ARGS) {
+TASK(animate_bg) {
 	draw_data.fog.exponent = 8;
 	INVOKE_TASK_DELAYED(140, animate_value, &draw_data.fog.opacity, 1.0f, 1.0f/80.0f);
 	INVOKE_TASK_DELAYED(140, animate_value_asymptotic, &draw_data.fog.exponent, 24.0f, 0.004f);
@@ -659,7 +671,7 @@ static void extra_end_3d(void) {
 	stage_3d_context.cam.rot.yaw -= draw_data.plr_yaw;
 }
 
-static void render_mask(Framebuffer *fb) {
+static void render_tower_mask(Framebuffer *fb) {
 	r_state_push();
 	r_mat_proj_push();
 	extra_begin_3d();
@@ -675,6 +687,30 @@ static void render_mask(Framebuffer *fb) {
 
 	extra_end_3d();
 	r_mat_proj_pop();
+	r_state_pop();
+}
+
+static bool glitchmask_draw_predicate(EntityInterface *ent, void *arg) {
+	switch(ent->type) {
+		case ENT_TYPE_ID(Enemy):
+			return true;
+
+		case ENT_TYPE_ID(Projectile): {
+			Projectile *p = ENT_CAST(ent, Projectile);
+			return p->type == PROJ_PARTICLE && !(p->flags & PFLAG_NOREFLECT);
+		}
+
+		default:
+			return false;
+	}
+}
+
+static void render_glitch_mask(Framebuffer *fb) {
+	r_state_push();
+	r_framebuffer(fb);
+	r_clear(CLEAR_ALL, RGBA(0, 0, 0, 0), 1);
+	r_shader("sprite_default");
+	ent_draw(glitchmask_draw_predicate, NULL, &STAGE);
 	r_state_pop();
 }
 
@@ -695,11 +731,7 @@ static void set_bg_uniforms(void) {
 	r_uniform_float("time", STAGE.frames / 60.0f);
 }
 
-static void extra_drawsys_init(void);
-
-static void extra_begin(void) {
-	memset(&draw_data, 0, sizeof(draw_data));
-
+static void init_tower_mask_fb(void) {
 	FBAttachmentConfig a[2] = { 0 };
 	a[0].attachment = FRAMEBUFFER_ATTACH_COLOR0;
 	a[0].tex_params.type = TEX_TYPE_RGBA_16;
@@ -720,6 +752,30 @@ static void extra_begin(void) {
 	a[1].tex_params.wrap.t = TEX_WRAP_MIRROR;
 
 	draw_data.fb.tower_mask = stage_add_background_framebuffer("Tower mask", 0.25, 0.5, ARRAY_SIZE(a), a);
+}
+
+static void init_glitch_mask_fb(void) {
+	FBAttachmentConfig a[1] = { 0 };
+	a[0].attachment = FRAMEBUFFER_ATTACH_COLOR0;
+	a[0].tex_params.type = TEX_TYPE_RGB_8;
+	a[0].tex_params.filter.min = TEX_FILTER_NEAREST;
+	a[0].tex_params.filter.mag = TEX_FILTER_NEAREST;
+	a[0].tex_params.width = VIEWPORT_W / 30;
+	a[0].tex_params.height = VIEWPORT_H / 20;
+	a[0].tex_params.wrap.s = TEX_WRAP_REPEAT;
+	a[0].tex_params.wrap.t = TEX_WRAP_REPEAT;
+
+	draw_data.fb.glitch_mask = stage_add_static_framebuffer("Glitch mask", ARRAY_SIZE(a), a);
+}
+
+static void extra_drawsys_init(void);
+
+static void extra_begin(void) {
+	memset(&draw_data, 0, sizeof(draw_data));
+
+	init_tower_mask_fb();
+	init_glitch_mask_fb();
+
 	stage3d_init(&stage_3d_context, 16);
 
 	SDL_IOStream *stream = vfs_open("res/gfx/stageex/code.num_slices", VFS_MODE_READ);
@@ -805,7 +861,7 @@ static bool extra_postprocess_tower_mask(Framebuffer *fb) {
 	}
 
 	Framebuffer *mask_fb = draw_data.fb.tower_mask;
-	render_mask(mask_fb);
+	render_tower_mask(mask_fb);
 
 	r_state_push();
 	r_enable(RCAP_DEPTH_TEST);
@@ -866,6 +922,30 @@ static bool extra_postprocess_fog(Framebuffer *fb) {
 	return true;
 }
 
+static bool extra_postprocess_glitch(Framebuffer *fb) {
+	Framebuffer *glitch_mask = draw_data.fb.glitch_mask;
+	render_glitch_mask(glitch_mask);
+
+	vec3 t = { 0.143133f, 0.53434f, 0.25332f };
+	glm_vec3_adds(t, STAGE.frames / 60.0f, t);
+
+	r_state_push();
+	r_clear(CLEAR_ALL, RGBA(0, 0, 0, 1), 1);
+	r_blend(BLEND_NONE);
+	r_shader("extra_glitch");
+	r_uniform_vec3_vec("times", t);
+	r_uniform_sampler("mask", r_framebuffer_get_attachment(glitch_mask, FRAMEBUFFER_ATTACH_COLOR0));
+	fbutil_draw_tex(fb, VIEWPORT_W, VIEWPORT_H);
+	/*
+	r_blend(BLEND_PREMUL_ALPHA);
+	r_color4(100, 100, 100, 0);
+	fbutil_draw_tex(glitch_mask, VIEWPORT_W, VIEWPORT_H);
+	*/
+	r_state_pop();
+
+	return true;
+}
+
 void extra_draw_yumemi_portrait_overlay(SpriteParams *sp, StageInstance *stage) {
 	sp->sprite = res_sprite("dialog/yumemi_misc_code_mask");
 	sp->shader = res_shader("sprite_yumemi_overlay");
@@ -921,7 +1001,13 @@ static void extra_drawsys_init(void) {
 		NULL
 	};
 
+	static ShaderRule postprocess_effects[] = {
+		extra_postprocess_glitch,
+		NULL
+	};
+
 	stage_draw_bind_shader_rules(&stage_get_draw_events()->postprocess_background, bg_effects);
+	stage_draw_bind_shader_rules(&stage_get_draw_events()->postprocess_after_overlay, postprocess_effects);
 
 	INVOKE_TASK(extra_draw_background);
 	INVOKE_TASK(extra_bg_update);
