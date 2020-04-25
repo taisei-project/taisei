@@ -444,6 +444,7 @@ src/stages/dpstest.h
 src/stages/entities.h
 src/stages/extra.c
 src/stages/extra.h
+src/stages/extra_entities.h
 src/stages/stage1/background_anim.c
 src/stages/stage1/background_anim.h
 src/stages/stage1/cirno.c

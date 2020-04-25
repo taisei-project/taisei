@@ -326,3 +326,4 @@ void fill_viewport_p(float xoff, float yoff, float ratio, float aspect, float an
 void fill_viewport(float xoff, float yoff, float ratio, const char *name) {
 	fill_viewport_p(xoff, yoff, ratio, 1, 0, res_texture(name));
 }
+
