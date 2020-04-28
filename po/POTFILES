@@ -442,8 +442,6 @@ src/stages/common_imports.h
 src/stages/dpstest.c
 src/stages/dpstest.h
 src/stages/entities.h
-src/stages/extra.c
-src/stages/extra.h
 src/stages/extra_entities.h
 src/stages/stage1/background_anim.c
 src/stages/stage1/background_anim.h
@@ -587,6 +585,17 @@ src/stages/stage6/timeline.c
 src/stages/stage6/timeline.h
 src/stages/stages.c
 src/stages/stages.h
+src/stages/stagex/background_anim.c
+src/stages/stagex/background_anim.h
+src/stages/stagex/draw.c
+src/stages/stagex/draw.h
+src/stages/stagex/spells/infinity_net.c
+src/stages/stagex/stagex.c
+src/stages/stagex/stagex.h
+src/stages/stagex/timeline.c
+src/stages/stagex/timeline.h
+src/stages/stagex/yumemi.c
+src/stages/stagex/yumemi.h
 src/stagetext.c
 src/stagetext.h
 src/stageutils.c
