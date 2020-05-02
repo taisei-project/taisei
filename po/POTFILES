@@ -590,6 +590,7 @@ src/stages/stagex/background_anim.h
 src/stages/stagex/draw.c
 src/stages/stagex/draw.h
 src/stages/stagex/spells/infinity_net.c
+src/stages/stagex/spells/sierpinski.c
 src/stages/stagex/stagex.c
 src/stages/stagex/stagex.h
 src/stages/stagex/timeline.c
