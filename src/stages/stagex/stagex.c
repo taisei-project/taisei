@@ -15,11 +15,46 @@
 #include "stagedraw.h"
 #include "coroutine/taskdsl.h"
 
+/*
+ *  See the definition of AttackInfo in boss.h for information on how to set up the idmaps.
+ *  To add, remove, or reorder spells, see this stage's header file.
+ */
+
+struct stagex_spells_s stagex_spells = {
+	.boss = {
+		.infinity_network = {
+			{-1, -1, -1, 1}, AT_SurvivalSpell, "Obliteration “Infinity Network”", 90, 80000,
+			TASK_INDIRECT_INIT(BossAttack, stagex_spell_infinity_network),
+			NULL, VIEWPORT_W/2.0+100.0*I, 7,
+		},
+		.sierpinski = {
+			{-1, -1, -1, 2}, AT_Spellcard, "Automaton “Legacy of Sierpiński”", 90, 150000,
+			TASK_INDIRECT_INIT(BossAttack, stagex_spell_sierpinski),
+			NULL, VIEWPORT_W/2.0+120.0*I, 7,
+		},
+	},
+};
+
 static void stagex_begin(void) {
 	stagex_drawsys_init();
 
 	INVOKE_TASK(stagex_animate_background);
 	INVOKE_TASK(stagex_timeline);
+}
+
+static void stagex_spellpractice_begin(void) {
+	stagex_drawsys_init();
+
+	StageXDrawData *draw_data = stagex_get_draw_data();
+	draw_data->tower_global_dissolution = 1;
+	draw_data->tower_partial_dissolution = 1;
+
+	Boss *boss = stagex_spawn_yumemi(BOSS_DEFAULT_SPAWN_POS);
+	boss_add_attack_from_info(boss, STAGE.info->spell, true);
+	boss_engage(boss);
+	STAGE.boss = boss;
+
+	stage_start_bgm("stagexboss");
 }
 
 static void stagex_preload(ResourceGroup *rg) {
@@ -44,5 +79,11 @@ static void stagex_preload(ResourceGroup *rg) {
 
 StageProcs stagex_procs = {
 	.begin = stagex_begin,
+	.preload = stagex_preload,
+	.spellpractice_procs = &stagex_spell_procs,
+};
+
+StageProcs stagex_spell_procs = {
+	.begin = stagex_spellpractice_begin,
 	.preload = stagex_preload,
 };
