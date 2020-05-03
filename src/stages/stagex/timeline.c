@@ -171,7 +171,33 @@ TASK_WITH_INTERFACE(yumemi_opening, BossAttack) {
 		.sync_event = sync_event
 	);
 
+	WAIT_EVENT_ONCE(&ARGS.attack->events.initiated);
+	boss->move = move_towards(VIEWPORT_W/2 + 180*I, 0.015);
+
 	STALL;
+}
+
+TASK(boss, { Boss **out_boss; }) {
+	STAGE_BOOKMARK(boss);
+
+	Player *plr = &GAME.plr;
+	Boss *boss = stagex_spawn_yumemi(5*VIEWPORT_W/4 - 200*I);
+	boss->move = move_towards(VIEWPORT_W/2 + 180*I, 0.015);
+	*ARGS.out_boss = STAGE.boss = boss;
+	WAIT(120);
+
+	Attack *opening_attack = boss_add_attack(boss, AT_Normal, "Opening", 60, 40000, NULL);
+	boss_add_attack_from_info(boss, &stagex_spells.boss.sierpinski, false);
+	boss_add_attack_from_info(boss, &stagex_spells.boss.infinity_network, false);
+
+	PlayerMode *pm = plr->mode;
+	StageExPreBossDialogEvents *e;
+	INVOKE_TASK_INDIRECT(StageExPreBossDialog, pm->dialog->StageExPreBoss, &e);
+	INVOKE_TASK_WHEN(&e->music_changes, common_start_bgm, "stagexboss");
+	INVOKE_TASK_WHEN(&e->music_changes, yumemi_opening, ENT_BOX(boss), opening_attack);
+	WAIT_EVENT(&STAGE.dialog->events.fadeout_began);
+
+	boss_engage(boss);
 }
 
 DEFINE_EXTERN_TASK(stagex_timeline) {
@@ -180,32 +206,9 @@ DEFINE_EXTERN_TASK(stagex_timeline) {
 	// goto enemies;
 
 	WAIT(3900);
-	STAGE_BOOKMARK(boss);
 
-	player_set_power(&GAME.plr, 400);
-
-	Boss *boss = stagex_spawn_yumemi(VIEWPORT_W/2 + 180*I);
-	STAGE.boss = boss;
-
-	boss_add_attack_from_info(boss, &stagex_spells.boss.sierpinski, false);
-	boss_engage(boss);
-	WAIT_EVENT(&boss->events.defeated);
-	return;
-
-	Attack *opening_attack = boss_add_attack(boss, AT_Normal, "Opening", 60, 40000, NULL);
-
-	boss_add_attack_from_info(boss, &stagex_spells.boss.infinity_network, false);
-
-	PlayerMode *pm = GAME.plr.mode;
-	StageExPreBossDialogEvents *e;
-	INVOKE_TASK_INDIRECT(StageExPreBossDialog, pm->dialog->StageExPreBoss, &e);
-	INVOKE_TASK_WHEN(&e->music_changes, common_start_bgm, "stagexboss");
-	INVOKE_TASK_WHEN(&e->music_changes, yumemi_opening, ENT_BOX(boss), opening_attack);
-
-	WAIT_EVENT(&STAGE.dialog->events.fadeout_began);
-
-	boss_engage(boss);
-
+	Boss *boss;
+	INVOKE_TASK(boss, &boss);
 	WAIT_EVENT(&boss->events.defeated);
 
 enemies:
