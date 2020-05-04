@@ -849,6 +849,7 @@ TASK(clear_dialog) {
 
 void stage_begin_dialog(Dialog *d) {
 	assert(STAGE.dialog == NULL);
+	assert(!STAGE.gameover);
 	STAGE.dialog = d;
 	dialog_init(d);
 	INVOKE_TASK_WHEN(&d->events.fadeout_ended, clear_dialog);
