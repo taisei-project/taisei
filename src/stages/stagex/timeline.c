@@ -9,7 +9,6 @@
 #include "timeline.h"   // IWYU pragma: keep
 #include "draw.h"
 #include "stagex.h"
-#include "stagex.h"
 #include "yumemi.h"
 
 #include "stages/common_imports.h"
