@@ -589,6 +589,8 @@ src/stages/stagex/background_anim.c
 src/stages/stagex/background_anim.h
 src/stages/stagex/draw.c
 src/stages/stagex/draw.h
+src/stages/stagex/nonspells/boss_nonspells.c
+src/stages/stagex/nonspells/nonspells.h
 src/stages/stagex/spells/infinity_net.c
 src/stages/stagex/spells/sierpinski.c
 src/stages/stagex/stagex.c
