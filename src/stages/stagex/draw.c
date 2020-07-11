@@ -284,6 +284,7 @@ static bool glitchmask_draw_predicate(EntityInterface *ent, void *arg) {
 	switch(ent->type) {
 		case ENT_TYPE_ID(Enemy):
 		case ENT_TYPE_ID(YumemiSlave):
+// 		case ENT_TYPE_ID(BossShield):
 			return true;
 
 		default:
