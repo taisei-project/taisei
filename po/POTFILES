@@ -442,7 +442,6 @@ src/stages/common_imports.h
 src/stages/dpstest.c
 src/stages/dpstest.h
 src/stages/entities.h
-src/stages/extra_entities.h
 src/stages/stage1/background_anim.c
 src/stages/stage1/background_anim.h
 src/stages/stage1/cirno.c
@@ -589,6 +588,7 @@ src/stages/stagex/background_anim.c
 src/stages/stagex/background_anim.h
 src/stages/stagex/draw.c
 src/stages/stagex/draw.h
+src/stages/stagex/entities.h
 src/stages/stagex/nonspells/boss_nonspells.c
 src/stages/stagex/nonspells/nonspells.h
 src/stages/stagex/spells/infinity_net.c
