@@ -41,12 +41,12 @@ static void draw_wriggle_proj(Projectile *p, int t, ProjDrawRuleArgs args) {
 	Animation *ani = res_anim("boss/wriggle");
 	AniSequence *seq = get_ani_sequence(ani, "fly");
  	r_draw_sprite(&(SpriteParams){
-	 	.shader = "sprite_default",
+	 	.shader = res_shader("sprite_default"),
 	 	.pos.x = creal(p->pos),
 	 	.pos.y = cimag(p->pos),
 	 	.scale = {creal(p->scale), cimag(p->scale)},
-	 	.sprite_ptr = animation_get_frame(ani, seq, (t + p->birthtime)),
-	 	.color = &p->color,
+	 	.sprite = animation_get_frame(ani, seq, (t + p->birthtime)),
+	 	.color = p->color,
 	 	.rotation.angle = p->angle+M_PI/2,
 	 	.rotation.vector = {0, 0, 1}
  	});
