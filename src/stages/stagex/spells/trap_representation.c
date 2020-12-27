@@ -8,7 +8,7 @@
 
 #include "taisei.h"
 
-#include "nonspells.h"
+#include "../stagex.h"
 #include "config.h"
 #include "dialog.h"
 #include "enemy.h"
@@ -21,6 +21,7 @@
 #include "stageinfo.h"
 #include "video.h"
 #include "common_tasks.h"
+#include "audio/audio.h"
 
 static void spawn_circle(cmplx pos, real phase, real radius, int count, real collapse_time) {
 	for(int i = 0; i < count; i++) {
@@ -36,25 +37,24 @@ static void spawn_circle(cmplx pos, real phase, real radius, int count, real col
 		);
 	}
 }
-		
+
 static void draw_wriggle_proj(Projectile *p, int t, ProjDrawRuleArgs args) {
 	Animation *ani = res_anim("boss/wriggle");
 	AniSequence *seq = get_ani_sequence(ani, "fly");
  	r_draw_sprite(&(SpriteParams){
-	 	.shader = res_shader("sprite_default"),
-	 	.pos.as_cmplx = p->pos,
-	 	.scale.as_cmplx = p->scale,
-	 	.sprite = animation_get_frame(ani, seq, (t + p->birthtime)),
-	 	.color = p->color,
-	 	.rotation.angle = p->angle+M_PI/2,
-	 	.rotation.vector = {0, 0, 1}
- 	});
+		.shader = res_shader("sprite_default"),
+		.pos.as_cmplx = p->pos,
+		.scale.as_cmplx = p->scale,
+		.sprite = animation_get_frame(ani, seq, (t + p->birthtime)),
+		.color = p->color,
+		.rotation.angle = p->angle+M_PI/2,
+	});
 }
 
-DEFINE_EXTERN_TASK(stagex_midboss_nonspell_1) {
+DEFINE_EXTERN_TASK(stagex_spell_trap_representation) {
 	Boss *boss = INIT_BOSS_ATTACK(&ARGS);
-	boss->move = move_towards(CMPLX(VIEWPORT_W/2, VIEWPORT_H/2), 0.02);
 	BEGIN_BOSS_ATTACK(&ARGS);
+	boss->move = move_towards(boss->move.velocity, CMPLX(VIEWPORT_W/2, VIEWPORT_H/2), 0.02);
 
 	real radius = 200;
 	int count = 20;
@@ -69,7 +69,7 @@ DEFINE_EXTERN_TASK(stagex_midboss_nonspell_1) {
 			}
 			for(int i = 0; i < c; i++) {
 				play_sfx("shot1");
-				spawn_circle(GAME.plr.pos, 0, radius, count, 4*120/n); 
+				spawn_circle(GAME.plr.pos, 0, radius, count, 4*120/n);
 				WAIT(120/c);
 			}
 		}
@@ -85,7 +85,7 @@ DEFINE_EXTERN_TASK(stagex_midboss_nonspell_1) {
 			);
 		}
 		boss->pos = CMPLX(VIEWPORT_W*rng_real(), -300);
-		
+
 		WAIT(60);
 	}
 }
