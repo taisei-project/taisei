@@ -590,10 +590,10 @@ src/stages/stagex/draw.c
 src/stages/stagex/draw.h
 src/stages/stagex/entities.h
 src/stages/stagex/nonspells/boss_nonspells.c
-src/stages/stagex/nonspells/midboss_nonspells.c
 src/stages/stagex/nonspells/nonspells.h
 src/stages/stagex/spells/infinity_net.c
 src/stages/stagex/spells/sierpinski.c
+src/stages/stagex/spells/trap_representation.c
 src/stages/stagex/stagex.c
 src/stages/stagex/stagex.h
 src/stages/stagex/timeline.c
