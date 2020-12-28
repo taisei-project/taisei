@@ -48,7 +48,7 @@ static void draw_wriggle_proj(Projectile *p, int t, ProjDrawRuleArgs args) {
 		.sprite = animation_get_frame(ani, seq, (t + p->birthtime)),
 		.color = p->color,
 		.rotation.angle = p->angle+M_PI/2,
-	});
+ 	});
 }
 
 DEFINE_EXTERN_TASK(stagex_spell_trap_representation) {
