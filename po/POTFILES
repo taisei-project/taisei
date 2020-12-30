@@ -593,6 +593,7 @@ src/stages/stagex/nonspells/boss_nonspells.c
 src/stages/stagex/nonspells/nonspells.h
 src/stages/stagex/spells/fork_bomb.c
 src/stages/stagex/spells/infinity_net.c
+src/stages/stagex/spells/mem_copy.c
 src/stages/stagex/spells/sierpinski.c
 src/stages/stagex/spells/trap_representation.c
 src/stages/stagex/stagex.c
