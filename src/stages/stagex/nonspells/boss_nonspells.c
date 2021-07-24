@@ -6,7 +6,6 @@
  * Copyright (c) 2012-2024, Andrei Alexeyev <akari@taisei-project.org>.
  */
 
-
 #include "nonspells.h"
 #include "gamesession.h"
 #include "random.h"
