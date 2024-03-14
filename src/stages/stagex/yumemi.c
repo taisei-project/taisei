@@ -11,6 +11,7 @@
 #include "draw.h"
 #include "stagex.h"
 
+#include "common_tasks.h"
 #include "renderer/api.h"
 #include "util/glm.h"
 #include "config.h"
@@ -24,8 +25,9 @@
 #include "stage.h"
 #include "stageinfo.h"
 #include "video.h"
-#include "gfx/graphics.h"
+#include "audio/audio.h"
 #include "gfx/fbutil.h"
+#include "gfx/graphics.h"
 
 #define BOMBSHIELD_RADIUS 128
 
@@ -74,6 +76,7 @@ static void draw_yumemi_slave(EntityInterface *ent, StageInstance *stage) {
 	scale *= 0.5f;
 
 	SpriteParams sp = {
+		.sprite = NULL,
 		.pos.as_cmplx = slave->pos,
 		.scale = scale,
 		.color = color_mul_scalar(RGBA(1, 1, 1, 0.5), opacity),
@@ -309,6 +312,33 @@ void stagex_despawn_yumemi_slave(YumemiSlave *slave) {
 	coevent_signal_once(&slave->events->despawned);
 }
 
+TASK(laser_sweep_sound) {
+	SFXPlayID csound = play_sfx("charge_generic");
+	WAIT(50);
+	stop_sfx(csound);
+	play_sfx("laser1");
+}
+
+void stagex_yumemi_slave_laser_sweep(YumemiSlave *slave, real s, cmplx target) {
+	int cnt = 32;
+
+	INVOKE_SUBTASK(laser_sweep_sound);
+	real g = carg(target - slave->pos);
+	real angle_ofs = (s < 0) * M_PI;
+
+	for(int i = 0; i < cnt; ++i) {
+		real x = i/(real)cnt;
+		cmplx o = 32 * cdir(s * x * M_TAU + g + M_PI/2 + angle_ofs);
+		cmplx pos = slave->pos + o;
+		cmplx aim = cnormalize(target - pos + o);
+		Color c = RGBA(0.1 + 0.9 * x * x, 1 - 0.9 * (1 - pow(1 - x, 2)), 0.1, 0);
+		create_laserline(pos, 40 * aim, 60 + i, 80 + i, c);
+		WAIT(1);
+	}
+
+	WAIT(10 + cnt);
+}
+
 void stagex_draw_yumemi_portrait_overlay(SpriteParams *sp, StageInstance *stage) {
 	StageXDrawData *draw_data = stagex_get_draw_data();
 
@@ -316,10 +346,12 @@ void stagex_draw_yumemi_portrait_overlay(SpriteParams *sp, StageInstance *stage)
 	sp->shader = res_shader("sprite_yumemi_overlay");
 	sp->aux_textures[0] = res_texture("stagex/code");
 	sp->shader_params = (SpriteShaderCustomParams) {
-		stage->frames / 60.0,
-		draw_data->codetex_aspect[0],
-		draw_data->codetex_aspect[1],
-		draw_data->codetex_num_segments,
+		.vec = {
+			stage->frames / 60.0,
+			draw_data->codetex_aspect[0],
+			draw_data->codetex_aspect[1],
+			draw_data->codetex_num_segments,
+		}
 	};
 
 	r_draw_sprite(sp);
