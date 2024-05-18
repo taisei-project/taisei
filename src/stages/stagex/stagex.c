@@ -8,13 +8,26 @@
 
 #include "stagex.h"
 
+#include "background_anim.h"
 #include "draw.h"
-#include "background_anim.h"   // IWYU pragma: keep
+#include "spells/spells.h"
 #include "timeline.h"   // IWYU pragma: keep
+#include "yumemi.h"
+
+#include "config.h"
+#include "dialog.h"
+#include "enemy.h"
 #include "gamesession.h"
+#include "item.h"
+#include "lasers/laser.h"
+#include "projectile.h"
+#include "random.h"
+#include "stage.h"
+#include "stageinfo.h"
+#include "video.h"
+#include "stage.h"
 #include "stagedraw.h"
 #include "coroutine/taskdsl.h"
-#include "stages/stagex/yumemi.h"
 
 /*
  *  See the definition of AttackInfo in boss.h for information on how to set up the idmaps.
