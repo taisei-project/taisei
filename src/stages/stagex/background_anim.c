@@ -9,21 +9,9 @@
 #include "background_anim.h"   // IWYU pragma: keep
 #include "draw.h"
 
-#include "util/glm.h"
 #include "random.h"
 #include "stageutils.h"
-#include "stagetext.h"
-#include "config.h"
-#include "dialog.h"
-#include "enemy.h"
-#include "gamesession.h"
-#include "item.h"
-#include "lasers/laser.h"
-#include "projectile.h"
-#include "random.h"
-#include "stage.h"
-#include "stageinfo.h"
-#include "video.h"
+#include "util/glm.h"
 
 TASK(animate_value, { float *val; float target; float rate; }) {
 	while(*ARGS.val != ARGS.target) {
