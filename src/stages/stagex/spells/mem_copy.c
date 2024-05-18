@@ -6,22 +6,9 @@
  * Copyright (c) 2012-2024, Andrei Alexeyev <akari@taisei-project.org>.
  */
 
-#include "../stagex.h"
-#include "config.h"
-#include "dialog.h"
-#include "enemy.h"
+#include "spells.h"
 #include "gamesession.h"
-#include "item.h"
-#include "lasers/laser.h"
-#include "projectile.h"
 #include "random.h"
-#include "stage.h"
-#include "stageinfo.h"
-#include "video.h"
-#include "util/glm.h"
-#include "common_tasks.h"
-#include "stage.h"
-#include "audio/audio.h"
 
 // TODO naming not ideal… CELLS vs CELL
 #define CELLS_W 3
