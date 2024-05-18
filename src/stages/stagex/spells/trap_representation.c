@@ -6,20 +6,9 @@
  * Copyright (c) 2012-2024, Andrei Alexeyev <akari@taisei-project.org>.
  */
 
-#include "../stagex.h"
-#include "config.h"
-#include "dialog.h"
-#include "enemy.h"
+#include "spells.h"
 #include "gamesession.h"
-#include "item.h"
-#include "lasers/laser.h"
-#include "projectile.h"
 #include "random.h"
-#include "stage.h"
-#include "stageinfo.h"
-#include "video.h"
-#include "common_tasks.h"
-#include "audio/audio.h"
 
 static void spawn_circle(cmplx pos, real phase, real radius, int count, real collapse_time) {
 	for(int i = 0; i < count; i++) {
