@@ -518,37 +518,45 @@ static int midboss_section(void) {
 	return t;
 }
 
-TASK(laser45, { cmplx origin; cmplx dir; cmplx r; const Color *clr; }) {
-	int d0 = 60;
-	int d1 = 15;
-
+TASK(laser45, { cmplx origin; cmplx dir; cmplx r; const Color *clr; int d0; int d1;}) {
 	play_sfx("laser1");
 
 	MoveParams *move;
-	auto l = TASK_BIND(create_dynamic_laser(ARGS.origin, 120, (d0+d1) * 4, *ARGS.clr, &move));
+	auto l = TASK_BIND(create_dynamic_laser(ARGS.origin, 120, (ARGS.d0+ARGS.d1) * 4, *ARGS.clr, &move));
 	l->width_exponent = 0.5;
+
+	cmplx pos = ARGS.origin;
+	INVOKE_SUBTASK(common_move_ext, .pos = &pos, .move_params = move);
 
 	cmplx r = ARGS.r;
 	*move = move_linear(ARGS.dir * 3);
 
-	for(;;) {
-		WAIT(d0);
+	for(int i = 0; i < 4; i++) {
+		WAIT(ARGS.d0);
+		cmplx aim = cnormalize(GAME.plr.pos - pos);
+		PROJECTILE(pp_ball, l->color, .pos = pos, .move = move_accelerated(0, 0.01*aim));
+		play_sfx("shot3");
 		move->velocity *= r;
-		WAIT(d1);
+		WAIT(ARGS.d1);
+		aim = cnormalize(GAME.plr.pos - pos);
+		PROJECTILE(pp_ball, l->color, .pos = pos, .move = move_accelerated(0, 0.01*aim));
+		play_sfx("shot3");
 		move->velocity *= r;
 	}
 }
 
-TASK(fairy_laser45, { cmplx origin; }) {
+TASK(laser45_big_fairy, { cmplx origin; }) {
 	auto e = TASK_BIND(ecls_fairy_summon(ecls_spawn_huge_fairy(ARGS.origin, ITEMS(.points = 5)), 60).entity);
 
 	for(int i = 0; i < 3; ++i) {
 		RADIAL_LOOP(l, 8, I) {
-			INVOKE_TASK(laser45, e->pos, l.dir, cdir(M_PI/4), &(Color[]) { RGB(0.5, 0.1, 0.8) }[0]);
-			INVOKE_TASK_DELAYED(30, laser45, e->pos, l.dir, cdir(-M_PI/4), &(Color[]) { RGB(0.1, 0.5, 0.8) }[0]);
+			INVOKE_TASK(laser45, e->pos, l.dir, cdir(M_PI/4), &(Color[]) { RGBA(1, 0.3, 0.0, 0) }[0], .d0 = 60, .d1 = 45);
+			INVOKE_TASK_DELAYED(30, laser45, e->pos, l.dir, cdir(-M_PI/4), &(Color[]) { RGBA(0.1, 0.1, 1,0) }[0], .d0 =60, .d1=15);
 		}
 		WAIT(400);
 	}
+
+	e->move = move_linear(-I);
 
 	enemy_kill(e);
 }
@@ -556,8 +564,7 @@ TASK(fairy_laser45, { cmplx origin; }) {
 TASK(intro_swirl, { cmplx origin; cmplx dir; }) {
 	auto swirl = ecls_spawn_swirl(ARGS.origin, ITEMS(.points = 0));
 	auto e = TASK_BIND(swirl.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-	ecls_swirl_3d_move_in(swirl, &stage_3d_context.cam, p, 180);
+	ecls_swirl_3d_move_in(swirl, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, 180);
 	e->move = move_accelerated(0, ARGS.dir * -0.05);
 	WAIT(5);
 	PROJECTILE(
@@ -572,9 +579,7 @@ TASK(intro_swirl, { cmplx origin; cmplx dir; }) {
 TASK(intro_fairy, { cmplx origin; }) {
 	auto fairy = ecls_spawn_big_fairy(ARGS.origin, ITEMS(.power = 2, .points = 2));
 	auto e = TASK_BIND(fairy.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-
-	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, p, BEATS);
+	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, BEATS);
 
 	int duration = BEATS;
 	for(int t = 0; t < duration; t++) {
@@ -606,9 +611,7 @@ TASK(intro_fairy, { cmplx origin; }) {
 TASK(square_fairy, { cmplx origin; int corruption; }) {
 	auto fairy = ecls_spawn_fairy_red(ARGS.origin, ITEMS(.power = 1));
 	auto e = TASK_BIND(fairy.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-
-	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, p, BEATS);
+	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, BEATS);
 
 	e->move = move_linear(I*cnormalize(0.5*(VIEWPORT_W+I*VIEWPORT_H)-e->pos));
 
@@ -639,15 +642,12 @@ TASK(square_fairy, { cmplx origin; int corruption; }) {
 		play_sfx("special_shot1");
 		WAIT(BEATS*4.5);
 	}
-
-
 }
 
 TASK(transition_swirl, { cmplx origin; cmplx dir; int corruption; }) {
 	auto swirl = ecls_spawn_swirl(ARGS.origin, ITEMS(.power = 0));
 	auto e = TASK_BIND(swirl.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-	ecls_swirl_3d_move_in(swirl, &stage_3d_context.cam, p, BEATS/2);
+	ecls_swirl_3d_move_in(swirl, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, BEATS/2);
 
 	e->move = move_accelerated(ARGS.dir, 0.01*cdir(0.1)*ARGS.dir);
 
@@ -718,8 +718,7 @@ TASK(wheat_laser_proj, { cmplx pos; cmplx dir; int delay; }) {
 TASK(wheat_fairy, { cmplx pos; MoveParams move; }) {
 	auto fairy = ecls_spawn_big_fairy(ARGS.pos, ITEMS(.power = 2, .points = 2));
 	auto e = TASK_BIND(fairy.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, p, BEATS);
+	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, BEATS);
 	e->move = ARGS.move;
 
 	for(int t = 0; t < 2; t++) {
@@ -773,10 +772,8 @@ TASK(amaranth_proj, { cmplx pos; MoveParams move; }) {
 TASK(amaranth_fairy, { cmplx pos; MoveParams move; }) {
 	auto fairy = ecls_spawn_fairy_blue(ARGS.pos, ITEMS(.points = 2));
 	auto e = TASK_BIND(fairy.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-
 	INVOKE_SUBTASK_DELAYED(BEATS/2, common_charge, 0, RGBA(0.0,0.0,1.0,0.0), BEATS/2, .anchor = &e->pos, .sound = COMMON_CHARGE_SOUNDS);
-	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, p, BEATS);
+	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, BEATS);
 
 	e->move = ARGS.move;
 
@@ -849,8 +846,7 @@ TASK(octahedron, { cmplx pos; MoveParams move; vec3 axis; real final_size; real 
 TASK(octahedron_fairy, { cmplx origin; }) {
 	auto fairy = ecls_spawn_super_fairy(ARGS.origin, ITEMS(.power = 3, .bomb_fragment = 1));
 	auto e = TASK_BIND(fairy.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, p, BEATS);
+	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, BEATS);
 
 	for(int t = 0; t < 600; t += WAIT(BEATS/8)) {
 		cmplx aim = cdir(t*0.1);
@@ -872,8 +868,7 @@ TASK(assist_laser, { cmplx pos; cmplx accel; }) {
 TASK(assist_fairy, { cmplx origin; MoveParams move; }) {
 	auto fairy = ecls_spawn_fairy_blue(ARGS.origin, ITEMS(.points = 1));
 	auto e = TASK_BIND(fairy.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, p, BEATS);
+	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, BEATS);
 
 	e->move = ARGS.move;
 	WAIT(5);
@@ -895,8 +890,7 @@ TASK(assist_fairy, { cmplx origin; MoveParams move; }) {
 TASK(transition_swirl2, { cmplx origin; cmplx dir; }) {
 	auto swirl = ecls_spawn_swirl(ARGS.origin, ITEMS(.power = 0));
 	auto e = TASK_BIND(swirl.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-	ecls_swirl_3d_move_in(swirl, &stage_3d_context.cam, p, BEATS/2);
+	ecls_swirl_3d_move_in(swirl, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, BEATS/2);
 	e->move = move_linear(ARGS.dir);
 
 	WAIT(5);
@@ -923,9 +917,7 @@ TASK(transition_swirls2) {
 TASK(scissor_fairy, { cmplx origin; MoveParams move; int dir;}) {
 	auto fairy = ecls_spawn_fairy_red(ARGS.origin, ITEMS(.power = 1));
 	auto e = TASK_BIND(fairy.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, p, BEATS/2);
-
+	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, BEATS/2);
 
 	INVOKE_SUBTASK(common_charge, 0, RGBA(0.0,0.0,1.0,0.0), BEATS/2, .anchor = &e->pos, .sound = COMMON_CHARGE_SOUNDS);
 
@@ -1000,9 +992,7 @@ TASK(funk_bullet, { cmplx pos; MoveParams move; }) {
 TASK(funk_fairy, { cmplx pos; MoveParams move; }) {
 	auto fairy = ecls_spawn_big_fairy(ARGS.pos, ITEMS(.power = 2, .points = 2));
 	auto e = TASK_BIND(fairy.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-
-	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, p, BEATS);
+	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, BEATS);
 
 	INVOKE_SUBTASK(common_charge, 0, RGBA(0.0,0.0,1.0,0.0), BEATS, .anchor = &e->pos, .sound = COMMON_CHARGE_SOUNDS);
 	WAIT(BEATS);
@@ -1035,8 +1025,7 @@ TASK(funk_fairies) {
 TASK(drum_fairy, { cmplx pos; }) {
 	auto fairy = ecls_spawn_huge_fairy(ARGS.pos, ITEMS(.points = 3));
 	auto e = TASK_BIND(fairy.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, p, BEATS);
+	ecls_fairy_3d_move_in(fairy, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, BEATS);
 
 	INVOKE_SUBTASK(common_charge, e->pos, RGBA(1.0,1.0,0.0,0.5), BEATS/2, .sound = COMMON_CHARGE_SOUNDS);
 	WAIT(BEATS/2);
@@ -1089,9 +1078,7 @@ static LaserRule staircase_laser_rule(cmplx tread, cmplx riser, real velocity) {
 TASK(staircase_swirl, { cmplx pos; cmplx dir; bool cross;}) {
 	auto swirl = ecls_spawn_swirl(ARGS.pos, ITEMS(.points = 1));
 	auto e = TASK_BIND(swirl.entity);
-	vec3 p = { 0, 0, stage_3d_context.cam.pos[2] - 150 };
-
-	ecls_swirl_3d_move_in(swirl, &stage_3d_context.cam, p, BEATS);
+	ecls_swirl_3d_move_in(swirl, &stage_3d_context.cam, (vec3) { 0, 0, stage_3d_context.cam.pos[2] - 150 }, BEATS);
 
 	play_sfx("laser1");
 	if(!ARGS.cross) {
@@ -1131,6 +1118,69 @@ TASK(staircase_swirls, { bool cross; }) {
 	AWAIT_SUBTASKS;
 }
 
+TASK(aimed_laser45, { cmplx origin; cmplx dir; int delay; int warpid; const Color *clr;}) {
+
+	MoveParams *move;
+
+	real offset = 9;
+	real speed = 3;
+
+	cmplx pos = ARGS.origin + offset * ARGS.warpid * I * ARGS.dir;
+
+	auto l = TASK_BIND(create_dynamic_laser(pos, 120, (ARGS.delay) * 8, *ARGS.clr, &move));
+	l->width_exponent = 0.5;
+
+	*move = move_linear(ARGS.dir * speed);
+	INVOKE_SUBTASK(common_move_ext, .pos = &pos, .move_params = move);
+
+
+
+	for(int i = 0; i < 4; i++) {
+		WAIT(ARGS.delay/(1+(i&1)));
+		cmplx dir = cnormalize(move->velocity);
+		cmplx midpos = pos - offset * ARGS.warpid * I * dir;
+		cmplx r = 1;
+		real min_dist = INFINITY;
+		for(int d = -1; d <= 1; d++) {
+			cmplx normal = I*dir*cdir(d*M_PI/4);
+
+			real distance_from_line = fabs(creal(conj(normal)*(GAME.plr.pos-midpos)));
+
+			if(distance_from_line < min_dist) {
+				min_dist = distance_from_line;
+				r = cdir(d*M_PI/4);
+			}
+		}
+
+		if(re(midpos) < 0 || re(midpos) > VIEWPORT_W || im(midpos) < 0 || im(midpos) > VIEWPORT_H) {
+			break;
+		}
+		int waittime = (-ARGS.warpid * sign(im(r)) + 2) * (offset/speed - 1);
+		WAIT(waittime);
+		play_sfx("shot3");
+		cmplx aim = cnormalize(GAME.plr.pos - pos);
+		PROJECTILE(pp_flea, RGBA(1,0.2,0,0), .pos = pos, .move = move_accelerated(0, 0.01*aim));
+
+		move->velocity *= r;
+		WAIT(waittime);
+	}
+}
+
+TASK(aimed_laser45_warp, { cmplx origin; cmplx dir; int delay; const Color *clr; }) {
+	play_sfx("laser1");
+
+	for(int i = -2; i <= 2; i++) {
+		INVOKE_SUBTASK(aimed_laser45, .origin = ARGS.origin, .dir = ARGS.dir, .warpid = i, .clr = ARGS.clr, .delay = ARGS.delay);
+	}
+	AWAIT_SUBTASKS;
+}
+
+TASK(laser45_warp_fairy, { cmplx origin; cmplx final_pos; }) {
+	auto fairy = ecls_spawn_huge_fairy(ARGS.origin, ITEMS(.points = 5));
+	auto e = TASK_BIND(fairy.entity);
+	ecls_fairy_summon(fairy, BEATS);
+	e->move = move_towards(ARGS.final_pos, 0.03);
+}
 
 DEFINE_EXTERN_TASK(stagex_timeline) {
 	WAIT(BEATS);
@@ -1182,7 +1232,6 @@ DEFINE_EXTERN_TASK(stagex_timeline) {
 
 	}
 
-
 	STAGE_BOOKMARK_DELAYED(14*BEATS, funk-fairies);
 	INVOKE_SUBTASK_DELAYED(14*BEATS, funk_fairies);
 
@@ -1198,6 +1247,10 @@ DEFINE_EXTERN_TASK(stagex_timeline) {
 	WAIT(4140 - midboss_time);
 	stagex_bg_trigger_tower_dissolve();
 	STAGE_BOOKMARK(post-midboss-filler);
+	RADIAL_LOOP(l, 10, I) {
+	INVOKE_SUBTASK_DELAYED(3*BEATS, aimed_laser45_warp, 0.5*(VIEWPORT_W + I*VIEWPORT_W), .clr = &(Color[]) { RGBA(0.1,0.1,1, 0) }[0], .dir = l.dir, .delay=30);
+	}
+	// INVOKE_SUBTASK_DELAYED(3*BEATS, laser45_big_fairy, 0.5*(VIEWPORT_W + I*VIEWPORT_W));
 	WAIT(BEATS * 24);
 	stagex_bg_trigger_next_phase();
 
