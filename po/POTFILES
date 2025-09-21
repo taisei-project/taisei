@@ -599,7 +599,7 @@ src/stages/stagex/spells/pipe_dream.c
 src/stages/stagex/spells/rings.c
 src/stages/stagex/spells/sierpinski.c
 src/stages/stagex/spells/spells.h
-src/stages/stagex/spells/trap_representation.c
+src/stages/stagex/spells/stack_smashing.c
 src/stages/stagex/stagex.c
 src/stages/stagex/stagex.h
 src/stages/stagex/timeline.c
