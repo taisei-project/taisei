@@ -255,7 +255,7 @@ TASK(scuttle_appear, { cmplx pos; }) {
 	STAGE_BOOKMARK(midboss);
 	Boss *boss = STAGE.boss = TASK_BIND(stagex_spawn_scuttle(ARGS.pos));
 
-	boss_add_attack_from_info(boss, &stagex_spells.midboss.trap_representation, false);
+	boss_add_attack_from_info(boss, &stagex_spells.midboss.stack_smashing, false);
 	boss_add_attack_from_info(boss, &stagex_spells.midboss.fork_bomb, false);
 	boss_engage(STAGE.boss);
 }
@@ -454,7 +454,6 @@ TASK(midswirls, {
 static int midboss_section(void) {
 	int t = 0;
 
-	STAGE_BOOKMARK(midboss);
 	stagex_bg_trigger_next_phase();
 	t += WAIT(BEATS * 1.25);
 	play_sfx("shot_special1");
@@ -510,6 +509,7 @@ static int midboss_section(void) {
 		++t;
 		YIELD;
 	}
+	STAGE_BOOKMARK(midboss);
 	log_debug("midboss spawn: %i", t);
 	t += WAIT_EVENT_OR_DIE(&NOT_NULL(STAGE.boss)->events.defeated).frames;
 	log_debug("midboss defeat: %i", t);
