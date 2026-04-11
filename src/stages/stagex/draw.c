@@ -20,6 +20,7 @@
 #include "stage.h"
 #include "stageinfo.h"
 #include "video.h"
+#include "memory/scratch.h"
 #include "random.h"
 #include "renderer/api.h"
 #include "stagedraw.h"
@@ -30,7 +31,6 @@
 #include "gfx/graphics.h"
 #include "util/io.h"
 #include "util/miscmath.h"
-#include "memory/scratch.h"
 #include "gfx/fbutil.h"
 
 static StageXDrawData *draw_data;
@@ -456,9 +456,9 @@ void stagex_drawsys_init(void) {
 		log_fatal("VFS error: %s", vfs_get_error());
 	}
 
-	char buf[32];
-	{ auto _scratch = acquire_scratch_arena(); snprintf(buf, sizeof(buf), "%s", iostream_gets_arena(stream, _scratch, NULL)); release_scratch_arena(_scratch); }
-	draw_data->codetex_num_segments = strtol(buf, NULL, 0);
+	auto scratch = acquire_scratch_arena();
+	draw_data->codetex_num_segments = strtol(iostream_gets_arena(stream, scratch, NULL), NULL, 0);
+	release_scratch_arena(scratch);
 	SDL_CloseIO(stream);
 
 	Texture *tex_code = res_texture("stagex/code");
