@@ -594,6 +594,7 @@ src/stages/stagex/entities.h
 src/stages/stagex/nonspells/boss_nonspells.c
 src/stages/stagex/nonspells/nonspells.h
 src/stages/stagex/spells/alignment.c
+src/stages/stagex/spells/dataflow.c
 src/stages/stagex/spells/fork_bomb.c
 src/stages/stagex/spells/infinity_net.c
 src/stages/stagex/spells/mem_copy.c
