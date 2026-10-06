@@ -593,6 +593,8 @@ src/stages/stagex/draw.h
 src/stages/stagex/entities.h
 src/stages/stagex/nonspells/boss_nonspells.c
 src/stages/stagex/nonspells/nonspells.h
+src/stages/stagex/scuttle.c
+src/stages/stagex/scuttle.h
 src/stages/stagex/spells/alignment.c
 src/stages/stagex/spells/dataflow.c
 src/stages/stagex/spells/fork_bomb.c
