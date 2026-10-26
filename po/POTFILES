@@ -597,6 +597,7 @@ src/stages/stagex/scuttle.c
 src/stages/stagex/scuttle.h
 src/stages/stagex/spells/alignment.c
 src/stages/stagex/spells/dataflow.c
+src/stages/stagex/spells/entropy.c
 src/stages/stagex/spells/fork_bomb.c
 src/stages/stagex/spells/garbage.c
 src/stages/stagex/spells/heartbleed.c
