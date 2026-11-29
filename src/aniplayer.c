@@ -9,7 +9,6 @@
 #include "aniplayer.h"
 
 #include "list.h"
-#include "stageobjects.h"
 
 void aniplayer_create(AniPlayer *plr, Animation *ani, const char *startsequence) {
 	*plr = (typeof(*plr)) {
