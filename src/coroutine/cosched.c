@@ -9,6 +9,7 @@
 #include "coroutine/cosched.h"
 #include "coroutine/cotask.h"
 #include "coroutine/cotask_internal.h"
+#include "debug_text.h"
 #include "hashtable.h"
 
 void cosched_init(CoSched *sched, void *context) {
@@ -66,6 +67,15 @@ uint cosched_run_tasks(CoSched *sched) {
 		}
 	}
 	TASK_DEBUG("---------------------------------------------------------------");
+
+#ifdef CO_TASK_STATS
+#ifdef CO_TASK_STATS_STACK
+	debug_text("Peak stack: %zukb", STAT_VAL(peak_stack_usage) / 1024);
+#endif
+	debug_text("Tasks: %4zu / %4zu", STAT_VAL(num_tasks_in_use), STAT_VAL(num_tasks_allocated));
+	debug_text("Switches/frame: %zu", STAT_VAL(num_switches_this_frame));
+	STAT_VAL_SET(num_switches_this_frame, 0);
+#endif
 
 	return ran;
 }

@@ -11,4 +11,3 @@
 
 void coroutines_init(void);
 void coroutines_shutdown(void);
-void coroutines_draw_stats(void);

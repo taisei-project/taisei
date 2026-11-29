@@ -8,7 +8,6 @@
 
 #include "video.h"
 
-#include "coroutine/coroutine.h"
 #include "debug_text.h"
 #include "dynarray.h"
 #include "eventloop/eventloop.h"
@@ -1127,8 +1126,6 @@ void video_finish_frame(void) {
 		r_state_pop();
 	}
 
-	// TODO maybe a generic hook system for this
-	coroutines_draw_stats();
 	debug_text_draw();
 	r_flush_sprites();
 
