@@ -59,9 +59,16 @@ struct StagePrivateState {
 	int gameover_time;
 	bool quicksave_is_automatic;
 	bool quickload_requested;
-	bool was_skipping;
+	bool fast_forwarding;
 	bool paused;
 	bool continue_requested;
+
+#ifdef HAVE_SKIP_MODE
+	struct {
+		const char *to_bookmark;
+		bool to_dialog;
+	} skip_mode;
+#endif
 };
 
 #define BGM_FADE_LONG (2.0 * FADE_TIME / (double)FPS)
@@ -69,16 +76,6 @@ struct StagePrivateState {
 
 static inline bool is_quickloading(StagePrivateState *state) {
 	return state->quicksave && state->quicksave == state->game->replay.input.replay;
-}
-
-static inline bool should_skip_frame(StagePrivateState *state) {
-	GameSession *game = state->game;
-
-	return
-		is_quickloading(state) || (
-			game->replay.input.replay &&
-			game->replay.input.play.skip_frames > 0
-		);
 }
 
 bool stage_is_demo_mode(void) {
@@ -94,31 +91,15 @@ static void sync_bgm(StagePrivateState *state) {
 	audio_bgm_seek_realtime(t);
 }
 
-static void recover_after_skip(StagePrivateState *state) {
-	if(state->was_skipping) {
-		state->was_skipping = false;
-		sync_bgm(state);
-		audio_sfx_set_enabled(true);
-	}
-}
-
 #ifdef HAVE_SKIP_MODE
 
-// TODO refactor this unholy mess
-// somehow reconcile with what's implemented for quickloads and demos.
-
-static struct {
-	const char *skip_to_bookmark;
-	bool skip_to_dialog;
-	bool was_skip_mode;
-} skip_state;
-
 void _stage_bookmark(const char *name) {
-	log_debug("Bookmark [%s] reached at %i", name, STAGE.frames);
+	StagePrivateState *state = STAGE.priv;
+	log_debug("Bookmark [%s] reached at %i", name, state->stage->frames);
 
-	if(skip_state.skip_to_bookmark && !strcmp(skip_state.skip_to_bookmark, name)) {
-		skip_state.skip_to_bookmark = NULL;
-		GAME.plr.iddqd = false;
+	if(state->skip_mode.to_bookmark && !strcmp(state->skip_mode.to_bookmark, name)) {
+		state->skip_mode.to_bookmark = NULL;
+		state->game->plr.iddqd = false;
 	}
 }
 
@@ -126,60 +107,61 @@ DEFINE_EXTERN_TASK(stage_bookmark) {
 	_stage_bookmark(ARGS.name);
 }
 
-bool stage_is_skip_mode(void) {
-	return skip_state.skip_to_bookmark || skip_state.skip_to_dialog;
+INLINE bool is_skip_mode(StagePrivateState *state) {
+	return state->skip_mode.to_bookmark || state->skip_mode.to_dialog;
 }
 
-static void skipstate_init(void) {
-	skip_state.skip_to_dialog = env_get_int("TAISEI_SKIP_TO_DIALOG", 0);
-	skip_state.skip_to_bookmark = env_get_string_nonempty("TAISEI_SKIP_TO_BOOKMARK", NULL);
-
-	if(stage_is_skip_mode()) {
-		audio_sfx_set_enabled(false);
-	}
+static void skip_mode_init(StagePrivateState *state) {
+	state->skip_mode.to_dialog = env_get_int("TAISEI_SKIP_TO_DIALOG", 0);
+	state->skip_mode.to_bookmark = env_get_string_nonempty("TAISEI_SKIP_TO_BOOKMARK", NULL);
 }
 
-static SceneAction skipstate_handle_frame(StagePrivateState *state) {
-	if(skip_state.skip_to_dialog && dialog_is_active(state->stage->dialog)) {
-		skip_state.skip_to_dialog = false;
+static void skip_mode_update(StagePrivateState *state) {
+	if(state->skip_mode.to_dialog && dialog_is_active(state->stage->dialog)) {
+		state->skip_mode.to_dialog = false;
 		state->game->plr.iddqd = false;
 	}
-
-	bool skip_mode = stage_is_skip_mode();
-
-	if(!skip_mode && skip_state.was_skip_mode) {
-		sync_bgm(state);
-		audio_sfx_set_enabled(true);
-	}
-
-	skip_state.was_skip_mode = skip_mode;
-
-	if(skip_mode) {
-		return SCENE_ACTION_SKIP_ALWAYS;
-	}
-
-	if(gamekeypressed(KEY_SKIP)) {
-		return SCENE_ACTION_SKIP;
-	}
-
-	return SCENE_ACTION_WAIT;
-}
-
-static void skipstate_shutdown(void) {
-	if(stage_is_skip_mode()) {
-		audio_sfx_set_enabled(true);
-	}
-
-	skip_state = (typeof(skip_state)) {};
 }
 
 #else
 
-INLINE SceneAction skipstate_handle_frame(StagePrivateState *state) { return SCENE_ACTION_WAIT; }
-INLINE void skipstate_init(void) { }
-INLINE void skipstate_shutdown(void) { }
+INLINE bool is_skip_mode(StagePrivateState *state) { return false; }
+INLINE void skip_mode_init(StagePrivateState *state) { }
+INLINE void skip_mode_update(StagePrivateState *state) { }
 
 #endif
+
+static bool should_fast_forward(StagePrivateState *state) {
+	ReplayState *rp_in = &state->game->replay.input;
+
+	return
+		is_quickloading(state) ||
+		(rp_in->replay && rp_in->play.skip_frames > 0) ||
+		is_skip_mode(state);
+}
+
+static void set_fast_forward(StagePrivateState *state, bool ff) {
+	if(ff == state->fast_forwarding) {
+		return;
+	}
+
+	state->fast_forwarding = ff;
+
+	if(ff) {
+		audio_sfx_set_enabled(false);
+	} else {
+		sync_bgm(state);
+		audio_sfx_set_enabled(true);
+	}
+}
+
+static bool can_hold_to_skip(StagePrivateState *state) {
+#ifdef DEBUG
+	return true;
+#else
+	return state->game->replay.input.replay;
+#endif
+}
 
 static void stage_start(GameSession *session, StageInfo *stage_info) {
 	session->stage.frames = 0;
@@ -318,7 +300,7 @@ static void stage_pause(StagePrivateState *state) {
 		return;
 	}
 
-	if(state->stage->gameover == GAMEOVER_TRANSITIONING || stage_is_skip_mode()) {
+	if(state->stage->gameover == GAMEOVER_TRANSITIONING || is_skip_mode(state)) {
 		return;
 	}
 
@@ -682,7 +664,7 @@ static void handle_replay_event(ReplayEvent *e, void *arg) {
 static void replay_input(StagePrivateState *state) {
 	GameSession *game = state->game;
 
-	if(!should_skip_frame(state)) {
+	if(!should_fast_forward(state)) {
 		events_poll((EventHandler[]){
 			{
 				.proc =
@@ -740,7 +722,7 @@ static bool stage_handle_bgm_change(SDL_Event *evt, void *a) {
 static void stage_input(StagePrivateState *state) {
 	GameSession *game = state->game;
 
-	if(stage_is_skip_mode()) {
+	if(should_fast_forward(state)) {
 		events_poll((EventHandler[]){
 			{
 				.proc = stage_handle_bgm_change,
@@ -932,7 +914,7 @@ static void stage_finish_internal(StagePrivateState *state, GameoverType gameove
 		progress_register_stage_cleared(p, game->plr.mode);
 	}
 
-	if(gameover == GAMEOVER_SCORESCREEN && stage_is_skip_mode()) {
+	if(gameover == GAMEOVER_SCORESCREEN && is_skip_mode(state)) {
 		// don't get stuck in an infinite loop
 		taisei_quit();
 	}
@@ -1134,7 +1116,7 @@ static SceneAction stage_scene_logic(void *arg) {
 		stage->gameover = GAMEOVER_ABORT;
 	}
 
-	if(stage_is_skip_mode()) {
+	if(is_skip_mode(state)) {
 		session->plr.iddqd = true;
 	}
 
@@ -1162,7 +1144,7 @@ static SceneAction stage_scene_logic(void *arg) {
 		if(!--state->transition_delay) {
 			stage_finish_internal(state, GAMEOVER_WIN);
 		}
-	} else if(!(should_skip_frame(state) && game_is_demo_mode(session))) {
+	} else if(!(should_fast_forward(state) && game_is_demo_mode(session))) {
 		update_transition();
 	}
 
@@ -1180,19 +1162,14 @@ static SceneAction stage_scene_logic(void *arg) {
 		return SCENE_ACTION_STOP;
 	}
 
-	if(should_skip_frame(state)) {
-		state->was_skipping = true;
+	skip_mode_update(state);
+	set_fast_forward(state, should_fast_forward(state));
+
+	if(state->fast_forwarding) {
 		return SCENE_ACTION_SKIP_ALWAYS;
 	}
 
-	recover_after_skip(state);
-
-	SceneAction skipmode = skipstate_handle_frame(state);
-	if(skipmode != SCENE_ACTION_WAIT) {
-		return skipmode;
-	}
-
-	if(session->replay.input.replay && gamekeypressed(KEY_SKIP)) {
+	if(can_hold_to_skip(state) && gamekeypressed(KEY_SKIP)) {
 		return SCENE_ACTION_SKIP;
 	}
 
@@ -1261,7 +1238,7 @@ TASK(stage_comain, { StagePrivateState *state; }) {
 			}
 		}
 
-		if(stage_is_skip_mode()) {
+		if(is_skip_mode(state)) {
 			if(dialog_is_active(stage->dialog)) {
 				dialog_page(stage->dialog);
 			}
@@ -1399,11 +1376,8 @@ static void _stage_enter(
 	res_purge();
 
 
-	skipstate_init();
-
-	if(should_skip_frame(state)) {
-		audio_sfx_set_enabled(false);
-	}
+	skip_mode_init(state);
+	set_fast_forward(state, should_fast_forward(state));
 
 	if(!is_quickloading(state)) {
 		demoplayer_suspend();
@@ -1422,7 +1396,7 @@ static void stage_scene_end(void *ctx) {
 	GameSession *session = state->game;
 	StageInstance *stage = state->stage;
 
-	recover_after_skip(state);
+	set_fast_forward(state, false);
 
 	Replay *quicksave = state->quicksave;
 	bool quicksave_is_automatic = state->quicksave_is_automatic;
@@ -1473,7 +1447,6 @@ static void stage_scene_end(void *ctx) {
 	stop_all_sfx();
 
 	taisei_commit_persistent_data(true);
-	skipstate_shutdown();
 
 	if(taisei_quit_requested()) {
 		stage->gameover = GAMEOVER_ABORT;

@@ -88,9 +88,7 @@ bool stage_is_demo_mode(void);
 	#define STAGE_BOOKMARK(name) _stage_bookmark(#name)
 	DECLARE_EXTERN_TASK(stage_bookmark, { const char *name; });
 	#define STAGE_BOOKMARK_DELAYED(delay, name) INVOKE_TASK_DELAYED(delay, stage_bookmark, #name)
-	bool stage_is_skip_mode(void);
 #else
 	#define STAGE_BOOKMARK(name) ((void)0)
 	#define STAGE_BOOKMARK_DELAYED(delay, name) ((void)0)
-	INLINE bool stage_is_skip_mode(void) { return false; }
 #endif
