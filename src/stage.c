@@ -133,6 +133,10 @@ bool stage_is_skip_mode(void) {
 static void skipstate_init(void) {
 	skip_state.skip_to_dialog = env_get_int("TAISEI_SKIP_TO_DIALOG", 0);
 	skip_state.skip_to_bookmark = env_get_string_nonempty("TAISEI_SKIP_TO_BOOKMARK", NULL);
+
+	if(stage_is_skip_mode()) {
+		audio_sfx_set_enabled(false);
+	}
 }
 
 static SceneAction skipstate_handle_frame(StagePrivateState *state) {
@@ -145,6 +149,7 @@ static SceneAction skipstate_handle_frame(StagePrivateState *state) {
 
 	if(!skip_mode && skip_state.was_skip_mode) {
 		sync_bgm(state);
+		audio_sfx_set_enabled(true);
 	}
 
 	skip_state.was_skip_mode = skip_mode;
@@ -161,6 +166,10 @@ static SceneAction skipstate_handle_frame(StagePrivateState *state) {
 }
 
 static void skipstate_shutdown(void) {
+	if(stage_is_skip_mode()) {
+		audio_sfx_set_enabled(true);
+	}
+
 	skip_state = (typeof(skip_state)) {};
 }
 

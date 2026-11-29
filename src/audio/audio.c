@@ -14,7 +14,7 @@
 #include "resource/bgm.h"
 #include "resource/resource.h"
 #include "resource/sfx.h"
-#include "stage.h"
+#include "util/miscmath.h"
 #include "vfs/kvparser.h"
 
 #define LOOPTIMEOUTFRAMES 10
@@ -174,10 +174,6 @@ int audio_get_game_clock(void) {
 	return SDL_GetAtomicInt(&game_clock);
 }
 
-static bool is_skip_mode(void) {
-	return stage_is_skip_mode();
-}
-
 INLINE SFXPlayID pack_playid(AudioChannelGroup chan, uint32_t play_id) {
 	ASSERT_SFX_CHAN_VALID(chan);
 	return ((uint32_t)chan + 1) | ((uint64_t)play_id << 32ull);
@@ -248,7 +244,7 @@ static SFXPlayID submit_play_sfx(
 static SFXPlayID play_sfx_internal(
 	const char *name, bool is_ui, int cooldown, bool replace
 ) {
-	if(!audio_output_works() || is_skip_mode() || !audio.sfx_enabled) {
+	if(!audio_output_works() || !audio.sfx_enabled) {
 		return 0;
 	}
 
@@ -301,7 +297,7 @@ void replace_sfx(SFXPlayID sid, const char *name) {
 }
 
 void play_sfx_loop(const char *name) {
-	if(!audio_output_works() || is_skip_mode() || !audio.sfx_enabled) {
+	if(!audio_output_works() || !audio.sfx_enabled) {
 		return;
 	}
 
