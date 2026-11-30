@@ -36,7 +36,7 @@ static bool stage4_fog(Framebuffer *fb) {
 	r_uniform_float("exponent", 20.0);
 	r_uniform_float("curvature", 0);
 	r_uniform_vec3("exposure", 1, 1, 1);
-	draw_framebuffer_tex(fb, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(fb, VIEWPORT_W, VIEWPORT_H);
 
 	r_state_pop();
 
@@ -110,7 +110,7 @@ static bool stage4_water_composite(Framebuffer *reflections) {
 
 	r_shader("alpha_discard");
 	r_uniform_float("threshold", 1);
-	draw_framebuffer_tex(reflections, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(reflections, VIEWPORT_W, VIEWPORT_H);
 
 	r_state_pop();
 

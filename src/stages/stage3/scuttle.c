@@ -9,6 +9,7 @@
 #include "scuttle.h"
 
 #include "common_tasks.h"
+#include "gfx/graphics.h"
 #include "i18n/i18n.h"
 #include "stage.h"
 

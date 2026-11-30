@@ -82,7 +82,7 @@ static void capture_frame(Framebuffer *dest, Framebuffer *src) {
 	r_shader_standard();
 	r_color4(1, 1, 1, 1);
 	r_blend(BLEND_NONE);
-	draw_framebuffer_tex(src, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(src, VIEWPORT_W, VIEWPORT_H);
 	r_state_pop();
 }
 
@@ -98,7 +98,7 @@ void reimu_common_bomb_bg(Player *p, float alpha) {
 	r_uniform_float("zoom", VIEWPORT_H / sqrt(VIEWPORT_W*VIEWPORT_W + VIEWPORT_H*VIEWPORT_H));
 	r_uniform_vec2("aspect", VIEWPORT_W / (float)VIEWPORT_H, 1);
 	r_uniform_float("time", 9000 + 3 * STAGE.frames / 60.0);
-	draw_framebuffer_tex(bomb_buffer, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(bomb_buffer, VIEWPORT_W, VIEWPORT_H);
 
 	r_state_pop();
 	capture_frame(bomb_buffer, r_framebuffer_current());

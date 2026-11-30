@@ -407,7 +407,7 @@ static void cutscene_render_frame(void *ctx) {
 
 	r_framebuffer(st->erase_mask_fbpair.back);
 	r_clear(BUFFER_ALL, RGBA(0, 0, 0, 0), 1);
-	draw_framebuffer_tex(st->text_fb, SCREEN_W, SCREEN_H);
+	fbutil_draw_tex(st->text_fb, SCREEN_W, SCREEN_H);
 	fbpair_swap(&st->erase_mask_fbpair);
 
 	FloatRect mask_vp;
@@ -418,19 +418,19 @@ static void cutscene_render_frame(void *ctx) {
 	r_framebuffer(st->erase_mask_fbpair.back);
 	r_clear(BUFFER_ALL, RGBA(0, 0, 0, 0), 1);
 	r_uniform_vec2("blur_direction", 1, 0);
-	draw_framebuffer_tex(st->erase_mask_fbpair.front, SCREEN_W, SCREEN_H);
+	fbutil_draw_tex(st->erase_mask_fbpair.front, SCREEN_W, SCREEN_H);
 	fbpair_swap(&st->erase_mask_fbpair);
 
 	r_framebuffer(st->erase_mask_fbpair.back);
 	r_clear(BUFFER_ALL, RGBA(0, 0, 0, 0), 1);
 	r_uniform_vec2("blur_direction", 0, 1);
-	draw_framebuffer_tex(st->erase_mask_fbpair.front, SCREEN_W, SCREEN_H);
+	fbutil_draw_tex(st->erase_mask_fbpair.front, SCREEN_W, SCREEN_H);
 	fbpair_swap(&st->erase_mask_fbpair);
 
 	r_state_pop();
 
 	draw_background(st, r_framebuffer_get_attachment(st->erase_mask_fbpair.front, FRAMEBUFFER_ATTACH_COLOR0));
-	draw_framebuffer_tex(st->text_fb, SCREEN_W, SCREEN_H);
+	fbutil_draw_tex(st->text_fb, SCREEN_W, SCREEN_H);
 
 	draw_transition();
 }

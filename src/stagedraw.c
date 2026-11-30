@@ -629,7 +629,7 @@ static bool fxaa_rule(Framebuffer *fb) {
 	r_texture_get_size(tex, 0, &w, &h);
 	r_uniform_vec2("tex_size", w, h);
 	r_uniform_sampler("depth", r_framebuffer_get_attachment(fb, FRAMEBUFFER_ATTACH_DEPTH));
-	draw_framebuffer_tex(fb, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(fb, VIEWPORT_W, VIEWPORT_H);
 	r_state_pop();
 
 	return true;
@@ -699,13 +699,13 @@ static bool draw_powersurge_effect(GameSession *game, Framebuffer *target_fb, Bl
 	r_framebuffer(stagedraw.powersurge_fbpair.back);
 	r_uniform_vec2("blur_direction", 1, 0);
 	r_uniform_vec4("fade", 1, 1, 1, 1);
-	draw_framebuffer_tex(stagedraw.powersurge_fbpair.front, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(stagedraw.powersurge_fbpair.front, VIEWPORT_W, VIEWPORT_H);
 	fbpair_swap(&stagedraw.powersurge_fbpair);
 
 	r_framebuffer(stagedraw.powersurge_fbpair.back);
 	r_uniform_vec2("blur_direction", 0, 1);
 	r_uniform_vec4("fade", 0.9, 0.9, 0.9, 0.9);
-	draw_framebuffer_tex(stagedraw.powersurge_fbpair.front, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(stagedraw.powersurge_fbpair.front, VIEWPORT_W, VIEWPORT_H);
 
 	r_framebuffer(target_fb);
 	r_shader("powersurge_effect");
@@ -748,7 +748,7 @@ static void apply_boss_distortion(Boss *boss, FBPair *fbos, int t) {
 	r_uniform_float("rad", 0.24);
 	r_uniform_float("ratio", (float)VIEWPORT_H/VIEWPORT_W);
 	r_uniform_vec4_rgba("color", boss->zoomcolor);
-	draw_framebuffer_tex(fbos->front, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(fbos->front, VIEWPORT_W, VIEWPORT_H);
 
 	r_state_pop();
 
@@ -855,7 +855,7 @@ static void apply_bg_shaders(GameSession *game, FBPair *fbos) {
 			}
 
 			r_blend(BLEND_PREMUL_ALPHA);
-			draw_framebuffer_tex(aux->front, VIEWPORT_W, VIEWPORT_H);
+			fbutil_draw_tex(aux->front, VIEWPORT_W, VIEWPORT_H);
 			r_blend(BLEND_NONE);
 			fbpair_swap(fbos);
 		}
@@ -900,7 +900,7 @@ static void stage_render_bg(GameSession *game) {
 		r_shader_standard();
 		r_framebuffer(background->front);
 		r_blend(BLEND_PREMUL_ALPHA);
-		draw_framebuffer_tex(staging, VIEWPORT_W, VIEWPORT_H);
+		fbutil_draw_tex(staging, VIEWPORT_W, VIEWPORT_H);
 		r_state_pop();
 	}
 }
@@ -1116,7 +1116,7 @@ void stage_draw_scene(GameSession *game) {
 		r_blend(BLEND_NONE);
 		r_shader_ptr(stagedraw.shaders.bg_filter);
 		set_bg_color_filter_uniforms();
-		draw_framebuffer_tex(background->front, VIEWPORT_W, VIEWPORT_H);
+		fbutil_draw_tex(background->front, VIEWPORT_W, VIEWPORT_H);
 		r_state_pop();
 
 		coevent_signal(&stagedraw.events.background_drawn);
@@ -1148,7 +1148,7 @@ void stage_draw_scene(GameSession *game) {
 		stagedraw.viewport_pp,
 		foreground,
 		postprocess_prepare,
-		draw_framebuffer_tex,
+		fbutil_draw_tex,
 		VIEWPORT_W,
 		VIEWPORT_H,
 		game

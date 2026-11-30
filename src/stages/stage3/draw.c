@@ -109,7 +109,7 @@ static bool stage3_fog(Framebuffer *fb) {
 	r_uniform_float("curvature", 0);
 	float e = 1;
 	r_uniform_vec3("exposure", e, e, e);
-	draw_framebuffer_tex(fb, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(fb, VIEWPORT_W, VIEWPORT_H);
 	r_shader_standard();
 	return true;
 }
@@ -131,7 +131,7 @@ static bool stage3_glitch(Framebuffer *fb) {
 		return false;
 	}
 
-	draw_framebuffer_tex(fb, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(fb, VIEWPORT_W, VIEWPORT_H);
 	r_shader_standard();
 	return true;
 }

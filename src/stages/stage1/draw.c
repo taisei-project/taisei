@@ -103,7 +103,7 @@ static void stage1_water_render_waves(float pos) {
 	r_mat_mv_scale(VIEWPORT_W, VIEWPORT_H, 1);
 	r_mat_mv_scale(0.01, 0.01, 1);
 	r_mat_mv_translate(-VIEWPORT_W/2, -VIEWPORT_H/2, -0.1);
-	draw_framebuffer_tex(stage1_draw_data->water_fbpair.front, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(stage1_draw_data->water_fbpair.front, VIEWPORT_W, VIEWPORT_H);
 	r_mat_mv_pop();
 }
 
@@ -198,7 +198,7 @@ static bool stage1_fog(Framebuffer *fb) {
 	r_uniform_float("end", draw_data->fog.far);
 	r_uniform_float("exponent", 1.0);
 	r_uniform_float("curvature", 0.2);
-	draw_framebuffer_tex(fb, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(fb, VIEWPORT_W, VIEWPORT_H);
 	r_shader_standard();
 
 	return true;

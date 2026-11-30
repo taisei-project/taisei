@@ -67,3 +67,17 @@ void fbutil_resize_attachment(Framebuffer *fb, FramebufferAttachment attachment,
 	params.mipmaps = 0; // FIXME
 	r_framebuffer_attach(fb, r_texture_create(&params), 0, attachment);
 }
+
+void fbutil_draw_attachment(Framebuffer *fb, double width, double height, FramebufferAttachment attachment) {
+	CullFaceMode cull_saved = r_cull_current();
+	r_cull(CULL_BACK);
+
+	r_mat_mv_push();
+	r_uniform_sampler("tex", r_framebuffer_get_attachment(fb, attachment));
+	r_mat_mv_scale(width, height, 1);
+	r_mat_mv_translate(0.5, 0.5, 0);
+	r_draw_quad();
+	r_mat_mv_pop();
+
+	r_cull(cull_saved);
+}

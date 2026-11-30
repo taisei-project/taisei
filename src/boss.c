@@ -1353,7 +1353,7 @@ static void boss_death_effect_draw_overlay(Projectile *p, int t, ProjDrawRuleArg
 	r_uniform_vec2("clear_origin", re(p->pos), im(p->pos));
 	r_uniform_vec2("viewport", VIEWPORT_W, VIEWPORT_H);
 	r_uniform_float("size", hypotf(VIEWPORT_W, VIEWPORT_H));
-	draw_framebuffer_tex(framebuffers->back, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(framebuffers->back, VIEWPORT_W, VIEWPORT_H);
 	fbpair_swap(framebuffers);
 
 	// This change must propagate, hence the r_state salsa. Yes, pop then push, I know what I'm doing.

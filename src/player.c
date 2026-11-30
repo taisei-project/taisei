@@ -792,14 +792,14 @@ static void powersurge_distortion_draw(Projectile *p, int t, ProjDrawRuleArgs ar
 	r_uniform_vec2("viewport", VIEWPORT_W, VIEWPORT_H);
 	r_uniform_float("time", (t + p->birthtime) / 60.0);
 	r_blend(BLEND_NONE);
-	draw_framebuffer_tex(fb_main, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(fb_main, VIEWPORT_W, VIEWPORT_H);
 
 	r_framebuffer(fb_main);
 	r_shader_standard();
 	r_color4(1.0, 0.9, 0.8, 1.0);
 	r_blend(BLEND_PREMUL_ALPHA);
 	stage_draw_begin_noshake();
-	draw_framebuffer_tex(fb_aux, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(fb_aux, VIEWPORT_W, VIEWPORT_H);
 	stage_draw_end_noshake();
 }
 
@@ -1100,7 +1100,7 @@ static void player_death_effect_draw_overlay(Projectile *p, int t, ProjDrawRuleA
 	r_uniform_vec2("clear_origin", re(plr->pos), im(plr->pos));
 	r_uniform_vec2("viewport", VIEWPORT_W, VIEWPORT_H);
 	r_uniform_float("size", hypotf(VIEWPORT_W, VIEWPORT_H));
-	draw_framebuffer_tex(framebuffers->back, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(framebuffers->back, VIEWPORT_W, VIEWPORT_H);
 	fbpair_swap(framebuffers);
 
 	// This change must propagate, hence the r_state salsa. Yes, pop then push, I know what I'm doing.

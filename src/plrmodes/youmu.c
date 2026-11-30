@@ -81,7 +81,7 @@ static void capture_frame(Framebuffer *dest, Framebuffer *src) {
 	r_shader_standard();
 	r_color4(1, 1, 1, 1);
 	r_blend(BLEND_NONE);
-	draw_framebuffer_tex(src, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(src, VIEWPORT_W, VIEWPORT_H);
 	r_state_pop();
 }
 
@@ -112,7 +112,7 @@ DEFINE_EXTERN_TASK(youmu_common_bomb_background) {
 		r_shader_ptr(bg_data->shader);
 		r_uniform_sampler(bg_data->uniforms.petals, bg_data->texture);
 		r_uniform_float(bg_data->uniforms.time, t);
-		draw_framebuffer_tex(bg_data->buffer, VIEWPORT_W, VIEWPORT_H);
+		fbutil_draw_tex(bg_data->buffer, VIEWPORT_W, VIEWPORT_H);
 		r_state_pop();
 
 		capture_frame(bg_data->buffer, r_framebuffer_current());

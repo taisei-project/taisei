@@ -19,3 +19,9 @@ typedef struct FBAttachmentConfig {
 void fbutil_create_attachments(Framebuffer *fb, uint num_attachments, FBAttachmentConfig attachments[num_attachments]);
 void fbutil_destroy_attachments(Framebuffer *fb);
 void fbutil_resize_attachment(Framebuffer *fb, FramebufferAttachment attachment, uint width, uint height);
+
+void fbutil_draw_attachment(Framebuffer *fb, double width, double height, FramebufferAttachment attachment);
+
+INLINE void fbutil_draw_tex(Framebuffer *fb, double width, double height) {
+	fbutil_draw_attachment(fb, width, height, FRAMEBUFFER_ATTACH_COLOR0);
+}

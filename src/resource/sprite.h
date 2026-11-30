@@ -31,9 +31,6 @@ FloatRect sprite_denormalized_tex_coords(const Sprite *restrict spr);
 IntRect sprite_denormalized_int_tex_coords(const Sprite *restrict spr);
 void sprite_set_denormalized_tex_coords(Sprite *restrict spr, FloatRect tc);
 
-void draw_sprite(float x, float y, const char *name);
-void draw_sprite_p(float x, float y, Sprite *spr);
-
 DEFINE_RESOURCE_GETTER(Sprite, res_sprite, RES_SPRITE)
 DEFINE_OPTIONAL_RESOURCE_GETTER(Sprite, res_sprite_optional, RES_SPRITE)
 

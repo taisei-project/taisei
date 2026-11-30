@@ -241,13 +241,13 @@ static void marisa_laser_draw_lasers(EntityInterface *ent, StageInstance *stage)
 	r_framebuffer(fbp_aux->back);
 	r_clear(BUFFER_COLOR, RGBA(0, 0, 0, 0), 1);
 	r_shader("max_to_alpha");
-	draw_framebuffer_tex(fbp_aux->front, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(fbp_aux->front, VIEWPORT_W, VIEWPORT_H);
 	fbpair_swap(fbp_aux);
 
 	r_framebuffer(target_fb);
 	r_shader_standard();
 	r_color4(1, 1, 1, 1);
-	draw_framebuffer_tex(fbp_aux->front, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(fbp_aux->front, VIEWPORT_W, VIEWPORT_H);
 	r_shader_ptr(shader);
 
 	stage_draw_end_noshake();

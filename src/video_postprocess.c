@@ -82,7 +82,7 @@ Framebuffer *video_postprocess_render(VideoPostProcess *vpp) {
 		vpp->pp_pipeline,
 		&vpp->framebuffers,
 		postprocess_prepare,
-		draw_framebuffer_tex,
+		fbutil_draw_tex,
 		SCREEN_W,
 		SCREEN_H,
 		vpp

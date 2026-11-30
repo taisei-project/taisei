@@ -163,7 +163,7 @@ static bool stage6_fog(Framebuffer *fb) {
 	r_uniform_float("end", 5);
 	r_uniform_float("exponent", 3.0);
 	r_uniform_float("curvature", 0);
-	draw_framebuffer_tex(fb, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(fb, VIEWPORT_W, VIEWPORT_H);
 	r_shader_standard();
 	return true;
 }

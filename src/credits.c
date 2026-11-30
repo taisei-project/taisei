@@ -527,7 +527,7 @@ static void credits_draw(void) {
 	r_enable(RCAP_DEPTH_TEST);
 	stage3d_draw(&stage_3d_context, 500, 2, (Stage3DSegment[]) { credits_skysphere_draw, credits_skysphere_pos, credits_towerwall_draw, credits_towerwall_pos });
 	r_state_pop();
-	draw_framebuffer_tex(credits.fb, SCREEN_W, SCREEN_H);
+	fbutil_draw_tex(credits.fb, SCREEN_W, SCREEN_H);
 
 	r_mat_mv_pop();
 	set_ortho(SCREEN_W, SCREEN_H);

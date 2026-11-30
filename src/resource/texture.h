@@ -14,18 +14,6 @@
 
 typedef struct Texture Texture;
 
-void begin_draw_texture(FloatRect dest, FloatRect frag, Texture *tex);
-void end_draw_texture(void);
-
-void fill_viewport(float xoff, float yoff, float ratio, const char *name);
-void fill_viewport_p(float xoff, float yoff, float ratio, float aspect, float angle, Texture *tex);
-
-void fill_screen(const char *name);
-void fill_screen_p(Texture *tex);
-
-void loop_tex_line_p(cmplx a, cmplx b, float w, float t, Texture *texture);
-void loop_tex_line(cmplx a, cmplx b, float w, float t, const char *texture);
-
 extern ResourceHandler texture_res_handler;
 
 #define TEX_PATH_PREFIX "res/gfx/"

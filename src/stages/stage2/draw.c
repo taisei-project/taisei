@@ -347,7 +347,7 @@ static bool stage2_fog(Framebuffer *fb) {
 	glm_vec3_scale(exp, 0.7, exp);
 	r_uniform_vec3_vec("exposure", exp);
 
-	draw_framebuffer_tex(fb, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(fb, VIEWPORT_W, VIEWPORT_H);
 	r_shader_standard();
 	return true;
 }

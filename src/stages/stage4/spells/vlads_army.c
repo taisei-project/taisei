@@ -6,6 +6,7 @@
  * Copyright (c) 2012-2026, Andrei Alexeyev <akari@taisei-project.org>.
  */
 
+#include "gfx/graphics.h"
 #include "random.h"
 #include "spells.h"
 
@@ -165,13 +166,13 @@ static void kurumi_extra_drainer_draw(Projectile *p, int time, ProjDrawRuleArgs 
 	r_shader_standard();
 
 	r_color4(1.0 * a, 0.5 * a, 0.5 * a, 0);
-	loop_tex_line_p(org, targ, 16, time * 0.01, tex);
+	loop_tex_line(org, targ, 16, time * 0.01, tex);
 
 	r_color4(0.4 * a, 0.2 * a, 0.2 * a, 0);
-	loop_tex_line_p(org, targ, 18, time * 0.0043, tex);
+	loop_tex_line(org, targ, 18, time * 0.0043, tex);
 
 	r_color4(0.5 * a, 0.2 * a, 0.5 * a, 0);
-	loop_tex_line_p(org, targ, 24, time * 0.003, tex);
+	loop_tex_line(org, targ, 24, time * 0.003, tex);
 }
 
 TASK(kurumi_vladsarmy_drainer, { BoxedBoss boss; BoxedEnemy enemy; }) {

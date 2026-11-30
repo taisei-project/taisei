@@ -9,6 +9,7 @@
 #include "kurumi.h"
 
 #include "audio/audio.h"
+#include "gfx/graphics.h"
 #include "i18n/i18n.h"
 #include "random.h"
 #include "stage.h"

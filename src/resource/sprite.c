@@ -203,34 +203,6 @@ Sprite *prefix_get_sprite(const char *name, const char *prefix) {
 	return spr;
 }
 
-static void begin_draw_sprite(float x, float y, float scale_x, float scale_y, Sprite *spr) {
-	FloatOffset o = spr->padding.offset;
-
-	begin_draw_texture(
-		(FloatRect){ x + o.x * scale_x, y + o.y * scale_y, spr->w * scale_x, spr->h * scale_y },
-		sprite_denormalized_tex_coords(spr),
-		spr->tex
-	);
-}
-
-static void end_draw_sprite(void) {
-	end_draw_texture();
-}
-
-static void draw_sprite_ex(float x, float y, float scale_x, float scale_y, Sprite *spr) {
-	begin_draw_sprite(x, y, scale_x, scale_y, spr);
-	r_draw_quad();
-	end_draw_sprite();
-}
-
-void draw_sprite(float x, float y, const char *name) {
-	draw_sprite_p(x, y, res_sprite(name));
-}
-
-void draw_sprite_p(float x, float y, Sprite *spr) {
-	draw_sprite_ex(x, y, 1, 1, spr);
-}
-
 FloatRect sprite_denormalized_tex_coords(const Sprite *restrict spr) {
 	Texture *tex = NOT_NULL(spr->tex);
 	uint tex_w, tex_h;

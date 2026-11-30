@@ -285,7 +285,7 @@ static void reimu_dream_draw_gaps(EntityInterface *gap_renderer_ent, StageInstan
 	r_uniform_vec2_array("gaps", 0, NUM_GAPS, gaps);
 	r_uniform_float_array("gap_angles", 0, NUM_GAPS, angles);
 	r_uniform_int_array("gap_links", 0, NUM_GAPS, links);
-	draw_framebuffer_tex(framebuffers->front, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(framebuffers->front, VIEWPORT_W, VIEWPORT_H);
 
 	r_blend(BLEND_PREMUL_ALPHA);
 

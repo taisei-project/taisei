@@ -259,14 +259,14 @@ static void baryons_bg_feedback(Stage6DrawData *draw_data, int t) {
 	r_uniform_float("hue_shift", 0.01);
 	r_color4(0.95, 0.88, 0.9, 0.5);
 
-	draw_framebuffer_tex(draw_data->baryon.fbpair.front, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(draw_data->baryon.fbpair.front, VIEWPORT_W, VIEWPORT_H);
 
 	fbpair_swap(&draw_data->baryon.fbpair);
 
 	r_framebuffer(draw_data->baryon.fbpair.back);
 	r_uniform_vec2("blur_direction", 0, 1);
 	r_color4(1, 1, 1, 1);
-	draw_framebuffer_tex(draw_data->baryon.aux_fb, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(draw_data->baryon.aux_fb, VIEWPORT_W, VIEWPORT_H);
 
 	r_state_pop();
 	stage_draw_end_noshake();
@@ -280,7 +280,7 @@ static void baryons_bg_blend(Stage6DrawData *draw_data) {
 	r_shader_standard();
 	fbpair_swap(&draw_data->baryon.fbpair);
 	r_color4(0.7, 0.7, 0.7, 0.7);
-	draw_framebuffer_tex(draw_data->baryon.fbpair.front, VIEWPORT_W, VIEWPORT_H);
+	fbutil_draw_tex(draw_data->baryon.fbpair.front, VIEWPORT_W, VIEWPORT_H);
 
 	r_state_pop();
 	stage_draw_end_noshake();

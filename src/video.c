@@ -1120,7 +1120,7 @@ void video_finish_frame(void) {
 		r_mat_proj_push_ortho(SCREEN_W, SCREEN_H);
 		r_shader_standard();
 		r_color3(1, 1, 1);
-		draw_framebuffer_tex(pp_fb, SCREEN_W, SCREEN_H);
+		fbutil_draw_tex(pp_fb, SCREEN_W, SCREEN_H);
 		r_framebuffer_clear(pp_fb, BUFFER_ALL, RGBA(0, 0, 0, 0), 1);
 		r_mat_proj_pop();
 		r_state_pop();

@@ -516,7 +516,7 @@ TASK(youmu_mirror_bomb_postprocess, { YoumuAMyon *myon; }) {
 		r_uniform_float(u_tbomb, t);
 		r_uniform_vec2_complex(u_myon, myonpos);
 		r_uniform_vec4(u_fill_overlay, f, f, f, f);
-		draw_framebuffer_tex(fbpair->front, VIEWPORT_W, VIEWPORT_H);
+		fbutil_draw_tex(fbpair->front, VIEWPORT_W, VIEWPORT_H);
 		r_state_pop();
 
 		fbpair_swap(fbpair);

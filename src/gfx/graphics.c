@@ -7,6 +7,11 @@
  */
 
 #include "graphics.h"
+
+#include "renderer/api.h"
+#include "resource/sprite.h"
+#include "resource/texture.h"
+#include "stage.h"
 #include "video.h"
 
 void set_ortho(float w, float h) {
@@ -171,20 +176,153 @@ double draw_fraction(
 	return pos_x;
 }
 
-void draw_framebuffer_attachment(Framebuffer *fb, double width, double height, FramebufferAttachment attachment) {
-	CullFaceMode cull_saved = r_cull_current();
-	r_cull(CULL_BACK);
+static struct draw_texture_state {
+	bool drawing;
+	bool texture_matrix_tainted;
+} draw_texture_state;
+
+static void begin_draw_texture(FloatRect dest, FloatRect frag, Texture *tex) {
+	assume(!draw_texture_state.drawing);
+	draw_texture_state.drawing = true;
+
+	r_uniform_sampler("tex", tex);
+	r_mat_mv_push();
+
+	uint tw, th;
+	r_texture_get_size(tex, 0, &tw, &th);
+
+	float x = dest.x;
+	float y = dest.y;
+	float w = dest.w;
+	float h = dest.h;
+
+	float s = frag.w/tw;
+	float t = frag.h/th;
+
+	if(s != 1 || t != 1 || frag.x || frag.y) {
+		draw_texture_state.texture_matrix_tainted = true;
+
+		r_mat_tex_push();
+
+		r_mat_tex_scale(1.0/tw, 1.0/th, 1);
+
+		if(frag.x || frag.y) {
+			r_mat_tex_translate(frag.x, frag.y, 0);
+		}
+
+		if(s != 1 || t != 1) {
+			r_mat_tex_scale(frag.w, frag.h, 1);
+		}
+	}
+
+	if(x || y) {
+		r_mat_mv_translate(x, y, 0);
+	}
+
+	if(w != 1 || h != 1) {
+		r_mat_mv_scale(w, h, 1);
+	}
+}
+
+static void end_draw_texture(void) {
+	assume(draw_texture_state.drawing);
+
+	if(draw_texture_state.texture_matrix_tainted) {
+		draw_texture_state.texture_matrix_tainted = false;
+		r_mat_tex_pop();
+	}
+
+	r_mat_mv_pop();
+	draw_texture_state.drawing = false;
+}
+
+void fill_screen(const char *name) {
+	Texture *tex = res_texture(name);
+	uint tw, th;
+	r_texture_get_size(tex, 0, &tw, &th);
+	begin_draw_texture((FloatRect){ SCREEN_W*0.5, SCREEN_H*0.5, SCREEN_W, SCREEN_H }, (FloatRect){ 0, 0, tw, th }, tex);
+	r_draw_quad();
+	end_draw_texture();
+}
+
+void loop_tex_line(cmplx a, cmplx b, float w, float t, Texture *texture) {
+	cmplx d = b-a;
+	cmplx c = (b+a)/2;
 
 	r_mat_mv_push();
-	r_uniform_sampler("tex", r_framebuffer_get_attachment(fb, attachment));
-	r_mat_mv_scale(width, height, 1);
-	r_mat_mv_translate(0.5, 0.5, 0);
+	r_mat_mv_translate(re(c), im(c), 0);
+	r_mat_mv_rotate(carg(d), 0, 0, 1);
+	r_mat_mv_scale(cabs(d), w, 1);
+
+	r_mat_tex_push();
+	r_mat_tex_translate(t, 0, 0);
+
+	r_uniform_sampler("tex", texture);
+	r_draw_quad();
+
+	r_mat_tex_pop();
+	r_mat_mv_pop();
+}
+
+void draw_sprite(float x, float y, const char *name) {
+	Sprite *spr = res_sprite(name);
+	FloatOffset o = spr->padding.offset;
+
+	begin_draw_texture(
+		(FloatRect){ x + o.x, y + o.y, spr->w, spr->h },
+		sprite_denormalized_tex_coords(spr),
+		spr->tex
+	);
+	r_draw_quad();
+	end_draw_texture();
+}
+
+void fill_viewport_p(float xoff, float yoff, float ratio, float aspect, float angle, Texture *tex) {
+	r_uniform_sampler("tex", tex);
+
+	float rw, rh;
+
+	if(ratio == 0) {
+		rw = aspect;
+		rh = 1;
+	} else {
+		rw = ratio * aspect;
+		rh = ratio;
+	}
+
+	bool texture_matrix_tainted = false;
+
+	if(xoff || yoff || rw != 1 || rh != 1 || angle) {
+		texture_matrix_tainted = true;
+
+		r_mat_tex_push();
+
+		if(xoff || yoff) {
+			r_mat_tex_translate(xoff, yoff, 0);
+		}
+
+		if(rw != 1 || rh != 1) {
+			r_mat_tex_scale(rw, rh, 1);
+		}
+
+		if(angle) {
+			r_mat_tex_translate(0.5, 0.5, 0);
+			r_mat_tex_rotate(angle * DEG2RAD, 0, 0, 1);
+			r_mat_tex_translate(-0.5, -0.5, 0);
+		}
+	}
+
+	r_mat_mv_push();
+	r_mat_mv_translate(VIEWPORT_W*0.5, VIEWPORT_H*0.5, 0);
+	r_mat_mv_scale(VIEWPORT_W, VIEWPORT_H, 1);
 	r_draw_quad();
 	r_mat_mv_pop();
 
-	r_cull(cull_saved);
+	if(texture_matrix_tainted) {
+		r_mat_tex_pop();
+	}
 }
 
-void draw_framebuffer_tex(Framebuffer *fb, double width, double height) {
-	draw_framebuffer_attachment(fb, width, height, FRAMEBUFFER_ATTACH_COLOR0);
+void fill_viewport(float xoff, float yoff, float ratio, const char *name) {
+	fill_viewport_p(xoff, yoff, ratio, 1, 0, res_texture(name));
 }

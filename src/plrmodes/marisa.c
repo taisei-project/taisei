@@ -134,7 +134,7 @@ void marisa_common_masterspark_draw(int numBeams, MarisaBeamInfo *beamInfos, flo
 		r_framebuffer(main_fb);
 		r_shader_standard();
 		r_color4(1, 1, 1, 1);
-		draw_framebuffer_tex(aux->front, VIEWPORT_W, VIEWPORT_H);
+		fbutil_draw_tex(aux->front, VIEWPORT_W, VIEWPORT_H);
 	} else if(blur == 0) {
 		for(int i = 0; i < numBeams; i++) {
 			draw_masterspark_beam(beamInfos[i].origin, beamInfos[i].size, beamInfos[i].angle, beamInfos[i].t, alpha);
@@ -162,13 +162,13 @@ void marisa_common_masterspark_draw(int numBeams, MarisaBeamInfo *beamInfos, flo
 		fbpair_swap(aux);
 		r_framebuffer(aux->back);
 		r_clear(BUFFER_COLOR, RGBA(0, 0, 0, 0), 1);
-		draw_framebuffer_tex(aux->front, VIEWPORT_W, VIEWPORT_H);
+		fbutil_draw_tex(aux->front, VIEWPORT_W, VIEWPORT_H);
 
 		r_uniform_vec2("blur_direction", 0, blur);
 
 		fbpair_swap(aux);
 		r_framebuffer(main_fb);
-		draw_framebuffer_tex(aux->front, VIEWPORT_W, VIEWPORT_H);
+		fbutil_draw_tex(aux->front, VIEWPORT_W, VIEWPORT_H);
 	}
 
 	r_state_pop();
