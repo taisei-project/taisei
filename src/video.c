@@ -33,6 +33,11 @@ typedef enum FramedumpSource {
 	FRAMEDUMP_SRC_VIEWPORT,
 } FramedumpSource;
 
+typedef struct VideoFrameHookEntry {
+	VideoFrameHook hook;
+	void *arg;
+} VideoFrameHookEntry;
+
 static struct {
 	VideoModeArray fs_modes;
 	VideoModeArray win_modes;
@@ -51,6 +56,8 @@ static struct {
 		int compression;
 		FramedumpSource source;
 	} framedump;
+
+	DYNAMIC_ARRAY(VideoFrameHookEntry) frame_hooks;
 
 	SDL_DisplayID *displays;
 	int num_displays;
@@ -1104,6 +1111,7 @@ void video_shutdown(void) {
 	dynarray_free_data(&video.fs_modes);
 	SDL_QuitSubSystem(SDL_INIT_VIDEO);
 	mem_free(video.framedump.name_prefix);
+	dynarray_free_data(&video.frame_hooks);
 }
 
 Framebuffer *video_get_screen_framebuffer(void) {
@@ -1131,6 +1139,24 @@ void video_finish_frame(void) {
 	if(video.framedump.name_prefix) {
 		video_take_framedump();
 	}
+
+	dynarray_foreach_elem(&video.frame_hooks, auto e, {
+		e->hook(e->arg);
+	});
+}
+
+void video_add_frame_hook(VideoFrameHook hook, void *arg) {
+	dynarray_append(&video.frame_hooks, { .hook = hook, .arg = arg });
+}
+
+static bool keep_frame_hook(const void *pelem, void *userdata) {
+	const VideoFrameHookEntry *e = pelem, *rm = userdata;
+	return e->hook != rm->hook || e->arg != rm->arg;
+}
+
+void video_remove_frame_hook(VideoFrameHook hook, void *arg) {
+	VideoFrameHookEntry rm = { .hook = hook, .arg = arg };
+	dynarray_filter(&video.frame_hooks, keep_frame_hook, &rm);
 }
 
 VideoBackend video_get_backend(void) {
