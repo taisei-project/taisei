@@ -8,7 +8,6 @@
 
 #include "transition.h"
 
-#include "gfx/graphics.h"
 #include "renderer/api.h"
 
 Transition transition;

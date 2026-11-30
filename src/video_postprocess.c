@@ -9,7 +9,6 @@
 #include "video_postprocess.h"
 
 #include "gfx/fbmgr.h"
-#include "gfx/graphics.h"
 #include "resource/postprocess.h"
 #include "video.h"
 
