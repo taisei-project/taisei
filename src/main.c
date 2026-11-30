@@ -41,7 +41,6 @@
 #include "version.h"
 #include "vfs/setup.h"
 #include "video.h"
-#include "watchdog.h"
 
 #include <cglm/version.h>
 #include <errno.h>
@@ -55,28 +54,16 @@
 #undef UNICODE
 #include <SDL3/SDL_main.h>
 
-static bool watchdog_handler(SDL_Event *evt, void *arg) {
-	assert(evt->type == MAKE_TAISEI_EVENT(TE_WATCHDOG));
-	config_reset();
-	return true;
-}
-
 attr_unused
 static void taisei_shutdown(void) {
 	log_info("Shutting down");
 
-	taisei_commit_persistent_data(false);
+	taisei_app_shutdown();
 
 	i18n_shutdown();
 	debug_text_shutdown();
 	r_release_resources();
 	res_shutdown();
-
-	if(taisei_is_kiosk_mode()) {
-		events_unregister_handler(watchdog_handler);
-	}
-
-	watchdog_shutdown();
 	demoplayer_shutdown();
 	stage_objpools_shutdown();
 	gamemode_shutdown();
@@ -423,18 +410,8 @@ static void main_post_vfsinit(CallChainResult ccr) {
 	taskmgr_global_init();
 	gamemode_init();
 	time_init();
-	taisei_init(&ctx->cli);
-
 	events_init();
-
-	if(taisei_is_kiosk_mode()) {
-		watchdog_init(env_get("TAISEI_KIOSK_TIMEOUT", 120 * FPS));
-		events_register_handler(&(EventHandler) {
-			.priority = EPRIO_SYSTEM,
-			.event_type = MAKE_TAISEI_EVENT(TE_WATCHDOG),
-			.proc = watchdog_handler,
-		});
-	}
+	taisei_app_init(&ctx->cli);
 
 	video_init(&(VideoInitParams) {
 		.width = ctx->cli.width,

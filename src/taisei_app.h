@@ -11,7 +11,8 @@
 
 #include "cli.h"
 
-void taisei_init(CLIAction *cli);
+void taisei_app_init(CLIAction *cli);
+void taisei_app_shutdown(void);
 
 void taisei_quit(void);
 bool taisei_quit_requested(void);

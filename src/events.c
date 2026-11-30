@@ -331,11 +331,6 @@ static bool events_handler_debug_winevt(SDL_Event *event, void *arg) {
 	return false;
 }
 
-static bool events_handler_quit(SDL_Event *event, void *arg) {
-	taisei_quit();
-	return true;
-}
-
 static bool events_handler_keyrepeat_workaround(SDL_Event *event, void *arg) {
 	hrtime_t timenow = time_get();
 
@@ -363,7 +358,6 @@ static EventHandler default_handlers[] = {
 #ifdef DEBUG_WINDOW_EVENTS
 	{ .proc = events_handler_debug_winevt,          .priority = EPRIO_SYSTEM,       .event_type = SDL_WINDOWEVENT },
 #endif
-	{ .proc = events_handler_quit,                  .priority = EPRIO_SYSTEM,       .event_type = SDL_EVENT_QUIT },
 	{ .proc = events_handler_keyrepeat_workaround,  .priority = EPRIO_CAPTURE,      .event_type = 0 },
 	{}
 };

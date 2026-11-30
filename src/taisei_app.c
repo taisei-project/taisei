@@ -10,25 +10,47 @@
 
 #include "config.h"
 #include "eventloop/eventloop.h"
+#include "events.h"
 #include "log.h"
 #include "progress.h"
 #include "random.h"
 #include "taskmanager.h"
 #include "util/env.h"
 #include "vfs/public.h"
+#include "video.h"
+#include "watchdog.h"
 
 #include <SDL3/SDL.h>
 
 static struct {
+	SDL_AtomicInt syncing_data;
 	bool kiosk_mode;
 	bool transient;
 } app;
 
-void taisei_init(CLIAction *cli) {
+static bool quit_handler(SDL_Event *event, void *arg) {
+	taisei_quit();
+	return true;
+}
+
+static bool watchdog_handler(SDL_Event *evt, void *arg) {
+	assert(evt->type == MAKE_TAISEI_EVENT(TE_WATCHDOG));
+	config_reset();
+	return true;
+}
+
+void taisei_app_init(CLIAction *cli) {
 	app.kiosk_mode = env_get("TAISEI_KIOSK", false);
 
 	if(app.kiosk_mode) {
+		watchdog_init(env_get("TAISEI_KIOSK_TIMEOUT", 120 * FPS));
 		SDL_SetHintWithPriority(SDL_HINT_NO_SIGNAL_HANDLERS, 0, SDL_HINT_DEFAULT);
+
+		events_register_handler(&(EventHandler) {
+			.priority = EPRIO_SYSTEM,
+			.event_type = MAKE_TAISEI_EVENT(TE_WATCHDOG),
+			.proc = watchdog_handler,
+		});
 	}
 
 	if(cli->type == CLI_VerifyReplay) {
@@ -40,6 +62,23 @@ void taisei_init(CLIAction *cli) {
 	}
 
 	rng_init_default(time(0));
+
+	events_register_handler(&(EventHandler) {
+		.proc = quit_handler,
+		.event_type = SDL_EVENT_QUIT,
+		.priority = EPRIO_SYSTEM,
+	});
+}
+
+void taisei_app_shutdown(void) {
+	taisei_commit_persistent_data(false);
+	events_unregister_handler(quit_handler);
+
+	if(taisei_is_kiosk_mode()) {
+		events_unregister_handler(watchdog_handler);
+	}
+
+	watchdog_shutdown();
 }
 
 bool taisei_is_kiosk_mode(void) {
@@ -73,10 +112,8 @@ bool taisei_quit_requested(void) {
 	return eventloop_quit_requested();
 }
 
-static SDL_AtomicInt syncing_data;
-
 static void sync_finished(CallChainResult ccr) {
-	SDL_SetAtomicInt(&syncing_data, 0);
+	SDL_SetAtomicInt(&app.syncing_data, 0);
 	log_debug("Finished committing persistent data");
 }
 
@@ -92,7 +129,7 @@ void taisei_commit_persistent_data(bool async) {
 		return;
 	}
 
-	if(!SDL_CompareAndSwapAtomicInt(&syncing_data, 0, 1)) {
+	if(!SDL_CompareAndSwapAtomicInt(&app.syncing_data, 0, 1)) {
 		log_warn("Commit already in progress");
 		return;
 	}
