@@ -9,7 +9,6 @@
 #include "events.h"
 
 #include "hirestime.h"
-#include "taisei_app.h"
 #include "util.h"
 #include "video.h"
 

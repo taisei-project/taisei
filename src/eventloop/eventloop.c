@@ -11,7 +11,6 @@
 
 #include "config.h"
 #include "debug_text.h"
-#include "taisei_app.h"
 #include "thread.h"
 #include "util.h"
 #include "vfs/public.h"
