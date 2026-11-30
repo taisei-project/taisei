@@ -439,7 +439,9 @@ static void main_post_vfsinit(CallChainResult ccr) {
 	video_init(&(VideoInitParams) {
 		.width = ctx->cli.width,
 		.height = ctx->cli.height,
+		.kiosk = taisei_is_kiosk_mode(),
 	});
+
 	filewatch_init();
 	res_init();
 	r_models_init();

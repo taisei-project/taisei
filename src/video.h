@@ -36,6 +36,7 @@ enum {
 typedef struct VideoInitParams {
 	int width;
 	int height;
+	bool kiosk;
 } VideoInitParams;
 
 typedef union VideoMode {
