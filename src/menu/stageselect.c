@@ -12,6 +12,7 @@
 #include "menu.h"
 #include "options.h"
 
+#include "transition_rules.h"
 #include "video.h"
 #include "stageinfo.h"
 #include "i18n/i18n.h"

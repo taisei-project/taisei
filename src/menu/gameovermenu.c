@@ -14,6 +14,7 @@
 #include "menu.h"
 #include "stage.h"
 #include "stats.h"
+#include "transition_rules.h"
 #include "util/strbuf.h"
 
 typedef struct GameoverMenuContext {

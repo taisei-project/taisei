@@ -15,6 +15,7 @@
 #include "menu/menu.h"
 #include "options.h"
 #include "progress.h"
+#include "transition_rules.h"
 #include "util/callchain.h"
 #include "video.h"
 
@@ -59,4 +60,3 @@ MenuData *create_cutsceneview_menu(void) {
 
 	return m;
 }
-

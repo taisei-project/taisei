@@ -35,6 +35,7 @@
 #include "stageobjects.h"
 #include "taisei_app.h"
 #include "taskmanager.h"
+#include "transition_rules.h"
 #include "util/env.h"
 #include "util/io.h"
 #include "util/strbuf.h"

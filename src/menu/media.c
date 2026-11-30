@@ -15,6 +15,7 @@
 #include "musicroom.h"
 
 #include "options.h"
+#include "transition_rules.h"
 #include "video.h"
 
 static void menu_action_enter_musicroom(MenuData *menu, void *arg) {

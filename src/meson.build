@@ -263,6 +263,7 @@ taisei_src = files(
     'stats.c',
     'taisei_app.c',
     'transition.c',
+    'transition_rules.c',
     'video.c',
     'video_postprocess.c',
     'watchdog.c',

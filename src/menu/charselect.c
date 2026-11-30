@@ -19,6 +19,7 @@
 #include "plrmodes.h"
 #include "portrait.h"
 #include "progress.h"
+#include "transition_rules.h"
 #include "util/glm.h"
 #include "util/strbuf.h"
 #include "video.h"

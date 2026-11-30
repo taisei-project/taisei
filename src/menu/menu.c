@@ -13,6 +13,7 @@
 #include "events.h"
 #include "gfx/graphics.h"
 #include "replay/demoplayer.h"
+#include "transition_rules.h"
 #include "video.h"
 #include "watchdog.h"
 

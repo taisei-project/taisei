@@ -14,6 +14,7 @@
 #include "mainmenu.h"
 #include "progress.h"
 #include "resource/font.h"
+#include "transition_rules.h"
 #include "video.h"
 
 // FIXME: put this into the menu struct somehow (drawdata is a bad system)

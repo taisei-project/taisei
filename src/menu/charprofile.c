@@ -18,6 +18,7 @@
 #include "progress.h"
 #include "resource/font.h"
 #include "resource/resource.h"
+#include "transition_rules.h"
 #include "util/glm.h"
 #include "util/strbuf.h"
 #include "video.h"

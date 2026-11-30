@@ -19,6 +19,7 @@
 #include "renderer/api.h"
 #include "resource/font.h"
 #include "stageinfo.h"
+#include "transition_rules.h"
 #include "video.h"
 
 static void draw_stgpract_menu(MenuData *m) {

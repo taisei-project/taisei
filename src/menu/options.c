@@ -23,6 +23,7 @@
 #include "renderer/api.h"
 #include "resource/font.h"
 #include "gfx/graphics.h"
+#include "transition_rules.h"
 #include "util/strbuf.h"
 #include "video.h"
 

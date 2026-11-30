@@ -23,6 +23,7 @@
 #include "replay/demoplayer.h"
 #include "taisei_app.h"
 #include "transition.h"
+#include "transition_rules.h"
 #include "util/glm.h"
 #include "util/strbuf.h"
 #include "video.h"

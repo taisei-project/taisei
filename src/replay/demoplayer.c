@@ -13,6 +13,7 @@
 #include "replay.h"
 #include "replay/struct.h"
 #include "transition.h"
+#include "transition_rules.h"
 #include "util/env.h"
 #include "vfs/public.h"
 #include "video.h"

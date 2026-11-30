@@ -18,6 +18,7 @@
 #include "resource/font.h"
 #include "stagedraw.h"
 #include "submenus.h"
+#include "transition_rules.h"
 #include "video.h"
 
 static GameSession *menu_game(MenuData *m) {

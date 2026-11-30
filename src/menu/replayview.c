@@ -19,6 +19,7 @@
 #include "replay/struct.h"
 #include "resource/font.h"
 #include "stageinfo.h"
+#include "transition_rules.h"
 #include "util/strbuf.h"
 #include "video.h"
 

@@ -33,22 +33,6 @@ static void swap_cc_withcancel(CallChain *pcc, CallChain newcc) {
 	run_cc(&oldcc, true);
 }
 
-void TransFadeBlack(double fade) {
-	fade_out(fade);
-}
-
-void TransFadeWhite(double fade) {
-	colorfill(fade, fade, fade, fade);
-}
-
-void TransLoader(double fade) {
-	r_color4(fade, fade, fade, fade);
-	fill_screen("loading");
-	r_color4(1, 1, 1, 1);
-}
-
-void TransEmpty(double fade) { }
-
 static bool popq(void) {
 	if(transition.queued.rule) {
 		transition.rule2 = transition.rule;

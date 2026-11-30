@@ -24,6 +24,7 @@
 #include "stageutils.h"
 #include "taisei_app.h"
 #include "transition.h"
+#include "transition_rules.h"
 #include "util.h"
 #include "util/glm.h"
 #include "util/strbuf.h"
