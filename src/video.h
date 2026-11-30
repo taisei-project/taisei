@@ -86,7 +86,6 @@ void video_get_viewport_size(float *width, float *height);
 bool video_is_fullscreen(void);
 bool video_is_resizable(void);
 extern VideoCapabilityState (*video_query_capability)(VideoCapability cap);
-void video_take_screenshot(bool viewport_only);
 uint video_num_displays(void);
 uint video_current_display(void);
 void video_set_display(uint idx);

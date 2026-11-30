@@ -121,12 +121,6 @@ static bool events_handler_hotkeys(SDL_Event *event, void *arg) {
 	SDL_Scancode scan = event->key.scancode;
 	SDL_Keymod mod = event->key.mod;
 
-	if(scan == config_get_int(CONFIG_KEY_SCREENSHOT)) {
-		bool viewport_only = (mod & SDL_KMOD_ALT);
-		video_take_screenshot(viewport_only);
-		return true;
-	}
-
 	if((scan == SDL_SCANCODE_RETURN && (mod & SDL_KMOD_ALT)) || scan == config_get_int(CONFIG_KEY_FULLSCREEN)) {
 		video_set_fullscreen(!video_is_fullscreen());
 		return true;

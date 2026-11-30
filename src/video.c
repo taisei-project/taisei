@@ -15,23 +15,14 @@
 #include "events.h"
 #include "gfx/fbmgr.h"
 #include "i18n/i18n.h"
-#include "memory/memory.h"
 #include "memory/scratch.h"
-#include "pixmap/pixmap_vfs.h"
 #include "renderer/api.h"
-#include "stagedraw.h"
-#include "taskmanager.h"
 #include "util/env.h"
 #include "util/strbuf.h"
 #include "version.h"
 #include "video_postprocess.h"
 
 typedef DYNAMIC_ARRAY(VideoMode) VideoModeArray;
-
-typedef enum FramedumpSource {
-	FRAMEDUMP_SRC_SCREEN,
-	FRAMEDUMP_SRC_VIEWPORT,
-} FramedumpSource;
 
 typedef struct VideoFrameHookEntry {
 	VideoFrameHook hook;
@@ -49,33 +40,13 @@ static struct {
 	double scaling_factor;
 	IntRatio refresh_rate;
 
-	struct {
-		char *name_prefix;
-		size_t name_prefix_len;
-		size_t frame_count;
-		int compression;
-		FramedumpSource source;
-	} framedump;
-
 	DYNAMIC_ARRAY(VideoFrameHookEntry) frame_hooks;
 
 	SDL_DisplayID *displays;
 	int num_displays;
 } video;
 
-#define FRAMEDUMP_FILENAME_SUFFIX ".png"
-#define FRAMEDUMP_FILENAME_NUM_DIGITS 8
-#define FRAMEDUMP_FILENAME_EXTRA_BUFSIZE \
-	(FRAMEDUMP_FILENAME_NUM_DIGITS + sizeof(FRAMEDUMP_FILENAME_SUFFIX))
-#define FRAMEDUMP_FILENAME_FORMAT "%08u" FRAMEDUMP_FILENAME_SUFFIX
-
 VideoCapabilityState (*video_query_capability)(VideoCapability cap);
-
-typedef struct ScreenshotTaskData {
-	char *dest_path;     // NULL if in framedump mode
-	Pixmap image;
-	uint32_t frame_num;  // for framedump mode only
-} ScreenshotTaskData;
 
 #define VIDEO_MIN_SIZE_FACTOR 0.8
 #define VIDEO_MIN_WIDTH       (int)(SCREEN_W * VIDEO_MIN_SIZE_FACTOR)
@@ -734,133 +705,6 @@ void video_set_display(uint idx) {
 	);
 }
 
-static void *video_screenshot_task(void *arg) {
-	ScreenshotTaskData *tdata = arg;
-	pixmap_convert_inplace_realloc(&tdata->image, PIXMAP_FORMAT_RGB8);
-
-	PixmapPNGSaveOptions opts = PIXMAP_DEFAULT_PNG_SAVE_OPTIONS;
-
-	if(tdata->dest_path) {
-		opts.zlib_compression_level = 9;
-
-		if(LIKELY(pixmap_save_file(tdata->dest_path, &tdata->image, &opts.base))) {
-			WITH_SCRATCH(s) {
-				log_info("Saved screenshot as %s", vfs_repr(tdata->dest_path, true, &STRBUF(s)));
-			}
-		}
-	} else {  // framedump mode
-		char buf[video.framedump.name_prefix_len + FRAMEDUMP_FILENAME_EXTRA_BUFSIZE];
-		snprintf(buf, sizeof(buf), "%s" FRAMEDUMP_FILENAME_FORMAT, video.framedump.name_prefix, tdata->frame_num);
-
-		SDL_IOStream *stream = SDL_IOFromFile(buf, "wb");
-
-		if(UNLIKELY(!stream)) {
-			log_sdl_error(LOG_ERROR, "SDL_IOFromFile");
-			return NULL;
-		}
-
-		opts.zlib_compression_level = video.framedump.compression;
-		bool ok = pixmap_save_stream(stream, &tdata->image, &opts.base);
-		SDL_CloseIO(stream);
-
-		if(LIKELY(ok)) {
-			log_debug("Frame dump: %s", buf);
-		} else {
-			log_error("Frame dump failed: %s", buf);
-		}
-	}
-
-	return NULL;
-}
-
-static void video_screenshot_free_task_data(void *arg) {
-	ScreenshotTaskData *tdata = arg;
-	mem_free(tdata->image.data.untyped);
-	mem_free(tdata->dest_path);
-	mem_free(tdata);
-}
-
-static void video_take_screenshot_callback(const Pixmap *px, void *userdata) {
-	if(!px) {
-		log_error("Failed to capture image");
-		video_screenshot_free_task_data(userdata);
-		return;
-	}
-
-	ScreenshotTaskData *tdata = userdata;
-	// NOTE: could convert formats here to avoid a double copy,
-	// but it's faster to do it on the task thread.
-	pixmap_copy_alloc(px, &tdata->image);
-
-	task_detach(taskmgr_global_submit((TaskParams) {
-		.callback = video_screenshot_task,
-		.userdata = userdata,
-		.userdata_free_callback = video_screenshot_free_task_data,
-	}));
-}
-
-static void video_read_framebuffer(
-	Framebuffer *fb,
-	FramebufferAttachment attachment,
-	void *data,
-	FramebufferReadAsyncCallback callback
-) {
-	if(!fb && !(r_features() & r_feature_bit(RFEAT_DEFAULT_FRAMEBUFFER_READBACK))) {
-		log_error("Renderer doesn't support reading from the default framebuffer");
-		callback(NULL, data);
-	} else {
-		r_framebuffer_read_viewport_async(fb, attachment, data, callback);
-	}
-}
-
-void video_take_screenshot(bool viewport_only) {
-	auto tdata = ALLOC(ScreenshotTaskData);
-
-	SDL_Time time = 0;
-	char timestamp[FILENAME_TIMESTAMP_MIN_BUF_SIZE];
-
-	if(!SDL_GetCurrentTime(&time)) {
-		log_sdl_error(LOG_ERROR, "SDL_GetCurrentTime");
-	}
-
-	filename_timestamp(timestamp, sizeof(timestamp), time);
-
-	StringBuffer buf = { acquire_scratch_arena() };
-	strbuf_printf(&buf, "storage/screenshots/taisei_%s.png", timestamp);
-	tdata->dest_path = mem_strdup(buf.start);
-	release_scratch_arena(buf.arena);
-
-	Framebuffer *fb = NULL;
-	FramebufferAttachment attachment = FRAMEBUFFER_ATTACH_NONE;
-
-	if(viewport_only && stage_draw_is_initialized()) {
-		fb = stage_get_fbpair(FBPAIR_FG)->front;
-		attachment = FRAMEBUFFER_ATTACH_COLOR0;
-	}
-
-	video_read_framebuffer(fb, attachment, tdata, video_take_screenshot_callback);
-}
-
-static void video_take_framedump(void) {
-	Framebuffer *fb = NULL;
-	FramebufferAttachment attachment = FRAMEBUFFER_ATTACH_NONE;
-
-	if(video.framedump.source == FRAMEDUMP_SRC_VIEWPORT) {
-		if(!stage_draw_is_initialized()) {
-			return;
-		}
-
-		fb = stage_get_fbpair(FBPAIR_FG)->front;
-		attachment = FRAMEBUFFER_ATTACH_COLOR0;
-	}
-
-	auto tdata = ALLOC(ScreenshotTaskData);
-	tdata->frame_num = video.framedump.frame_count++;
-
-	// TODO/FIXME: somehow make sure we aren't reading a stale frame here?
-	video_read_framebuffer(fb, attachment, tdata, video_take_screenshot_callback);
-}
-
 bool video_is_resizable(void) {
 	return SDL_GetWindowFlags(video.window) & SDL_WINDOW_RESIZABLE;
 }
@@ -989,31 +833,6 @@ uint video_current_display(void) {
 	return 0;
 }
 
-static void video_init_framedump(void) {
-	const char *framedump_dir = env_get("TAISEI_FRAMEDUMP", NULL);
-	const char *framedump_src = env_get("TAISEI_FRAMEDUMP_SOURCE", "screen");
-
-	if(framedump_dir == NULL) {
-		return;
-	}
-
-	if(!strcasecmp(framedump_src, "screen")) {
-		video.framedump.source = FRAMEDUMP_SRC_SCREEN;
-	} else if(!strcasecmp(framedump_src, "viewport")) {
-		video.framedump.source = FRAMEDUMP_SRC_VIEWPORT;
-	} else {
-		log_warn("Unknown source '%s'; assuming 'screen'", framedump_src);
-		video.framedump.source = FRAMEDUMP_SRC_SCREEN;
-	}
-
-	video.framedump.compression = env_get("TAISEI_FRAMEDUMP_COMPRESSION", 1);
-
-	video.framedump.name_prefix_len = strlen(framedump_dir);
-	video.framedump.name_prefix = mem_alloc(
-		video.framedump.name_prefix_len + FRAMEDUMP_FILENAME_EXTRA_BUFSIZE);
-	memcpy(video.framedump.name_prefix, framedump_dir, video.framedump.name_prefix_len);
-}
-
 void video_init(const VideoInitParams *params) {
 	video_init_sdl();
 
@@ -1089,7 +908,6 @@ void video_init(const VideoInitParams *params) {
 		.priority = EPRIO_SYSTEM,
 	});
 
-	video_init_framedump();
 	log_info("Video subsystem initialized");
 }
 
@@ -1110,7 +928,6 @@ void video_shutdown(void) {
 	dynarray_free_data(&video.win_modes);
 	dynarray_free_data(&video.fs_modes);
 	SDL_QuitSubSystem(SDL_INIT_VIDEO);
-	mem_free(video.framedump.name_prefix);
 	dynarray_free_data(&video.frame_hooks);
 }
 
@@ -1135,10 +952,6 @@ void video_finish_frame(void) {
 
 	debug_text_draw();
 	r_flush_sprites();
-
-	if(video.framedump.name_prefix) {
-		video_take_framedump();
-	}
 
 	dynarray_foreach_elem(&video.frame_hooks, auto e, {
 		e->hook(e->arg);

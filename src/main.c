@@ -31,6 +31,7 @@
 #include "replay/demoplayer.h"
 #include "replay/struct.h"
 #include "replay/tsrtool.h"
+#include "screencap.h"
 #include "stageobjects.h"
 #include "taisei_app.h"
 #include "taskmanager.h"
@@ -72,6 +73,7 @@ static void taisei_shutdown(void) {
 	audio_shutdown();
 	r_models_shutdown();
 	r_sprite_batch_shutdown();
+	screencap_shutdown();
 	video_shutdown();
 	input_shutdown();
 	stageinfo_shutdown();
@@ -436,6 +438,7 @@ static void main_post_vfsinit(CallChainResult ccr) {
 	res_post_init();
 	menu_preload(&ctx->rg);
 	input_init();
+	screencap_init();
 	progress_load();
 
 	if(ctx->cli.unlock_all) {
