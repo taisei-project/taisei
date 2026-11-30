@@ -101,6 +101,8 @@ src/framerate.c
 src/framerate.h
 src/gamepad.c
 src/gamepad.h
+src/gamesession.c
+src/gamesession.h
 src/gfx/fbmgr.c
 src/gfx/fbmgr.h
 src/gfx/fbpair.c
@@ -109,8 +111,6 @@ src/gfx/fbutil.c
 src/gfx/fbutil.h
 src/gfx/graphics.c
 src/gfx/graphics.h
-src/global.c
-src/global.h
 src/hashtable.c
 src/hashtable.h
 src/hashtable.inc.h
@@ -586,12 +586,16 @@ src/stageutils.h
 src/stats.c
 src/stats.h
 src/taisei.h
+src/taisei_app.c
+src/taisei_app.h
 src/taskmanager.c
 src/taskmanager.h
 src/thread.c
 src/thread.h
 src/transition.c
 src/transition.h
+src/transition_rules.c
+src/transition_rules.h
 src/util.h
 src/util/assert.c
 src/util/assert.h
