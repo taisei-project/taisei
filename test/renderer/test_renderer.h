@@ -133,9 +133,21 @@ static Model test_renderer_load_iqm(const char *path) {
 	return mdl;
 }
 
+static bool test_quit_requested;
+
+static bool quit_handler(SDL_Event *e, void *arg) {
+	test_quit_requested = true;
+	return true;
+}
+
 static void test_init_renderer(void) {
 	test_init_basic();
 	events_init();
+	events_register_handler(&(EventHandler) {
+		.event_type = SDL_EVENT_QUIT,
+		.proc = quit_handler,
+		.priority = EPRIO_SYSTEM,
+	});
 
 	config_set_int(CONFIG_VSYNC, 1);
 	config_set_int(CONFIG_VID_RESIZABLE, 1);
@@ -148,6 +160,7 @@ static void test_init_renderer(void) {
 
 static void test_shutdown_renderer(void) {
 	video_shutdown();
+	events_unregister_handler(quit_handler);
 	events_shutdown();
 	test_shutdown_basic();
 }

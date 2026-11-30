@@ -79,7 +79,7 @@ int main(int argc, char **argv) {
 
 	float a = 0;
 
-	while(!taisei_quit_requested()) {
+	while(!test_quit_requested) {
 		r_await_frame(false);
 		events_poll(NULL, 0);
 		r_begin_frame();
