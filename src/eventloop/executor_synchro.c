@@ -10,7 +10,7 @@
 #include "eventloop_private.h"
 
 #include "debug_text.h"
-#include "taisei_app.h"
+#include "input.h"
 #include "util/env.h"
 #include "video.h"
 
@@ -570,7 +570,7 @@ typedef struct FramePacer {
 
 static PacingMode decide_pacing_mode(FramePacer *pacer) {
 #ifdef DEBUG
-	if(gamekeypressed(KEY_FPSLIMIT_OFF)) {
+	if(input_game_key_pressed(KEY_FPSLIMIT_OFF)) {
 		return PMODE_NONE;
 	}
 #endif

@@ -15,6 +15,7 @@
 #include "gfx/fbmgr.h"
 #include "gfx/graphics.h"
 #include "i18n/i18n.h"
+#include "input.h"
 #include "memory/scratch.h"
 #include "menu/menu.h"
 #include "progress.h"
@@ -627,7 +628,7 @@ static SceneAction credits_logic_frame(void *arg) {
 
 	if(credits.end == 0) {
 		return SCENE_ACTION_STOP;
-	} else if(credits.skippable && gamekeypressed(KEY_SKIP)) {
+	} else if(credits.skippable && input_game_key_pressed(KEY_SKIP)) {
 		return SCENE_ACTION_SKIP;
 	} else {
 		return SCENE_ACTION_WAIT;

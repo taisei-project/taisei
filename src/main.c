@@ -8,30 +8,29 @@
 
 #include "audio/audio.h"
 #include "cli.h"
+#include "config.h"
 #include "coroutine/coroutine.h"
 #include "credits.h"
 #include "cutscenes/cutscene.h"
 #include "debug_text.h"
 #include "dynstage.h"
 #include "eventloop/eventloop.h"
+#include "events.h"
 #include "filewatch/filewatch.h"
-#include "gamepad.h"
 #include "i18n/i18n.h"
+#include "input.h"
 #include "iostream/iostream_stdiofp.h"
 #include "log.h"
 #include "log_sdl.h"
 #include "memory/scratch.h"
 #include "menu/mainmenu.h"
-#include "menu/savereplay.h"
 #include "platform/gamemode.h"
 #include "progress.h"
-#include "random.h"
 #include "renderer/common/models.h"
 #include "renderer/common/sprite_batch.h"
 #include "replay/demoplayer.h"
 #include "replay/struct.h"
 #include "replay/tsrtool.h"
-#include "stage.h"
 #include "stageobjects.h"
 #include "taisei_app.h"
 #include "taskmanager.h"
@@ -87,7 +86,7 @@ static void taisei_shutdown(void) {
 	r_models_shutdown();
 	r_sprite_batch_shutdown();
 	video_shutdown();
-	gamepad_shutdown();
+	input_shutdown();
 	stageinfo_shutdown();
 	config_shutdown();
 	filewatch_shutdown();
@@ -457,7 +456,7 @@ static void main_post_vfsinit(CallChainResult ccr) {
 	audio_init();
 	res_post_init();
 	menu_preload(&ctx->rg);
-	gamepad_init();
+	input_init();
 	progress_load();
 
 	if(ctx->cli.unlock_all) {

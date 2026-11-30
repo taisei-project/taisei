@@ -7,6 +7,7 @@
  */
 
 #include "cutscene.h"
+#include "input.h"
 #include "scene_impl.h"
 #include "scenes.h"
 
@@ -223,7 +224,7 @@ static SceneAction cutscene_logic_frame(void *ctx) {
 		st->advance_timer--;
 	}
 
-	if(st->advance_timer == 0 || gamekeypressed(KEY_SKIP)) {
+	if(st->advance_timer == 0 || input_game_key_pressed(KEY_SKIP)) {
 		cutscene_advance(st);
 	}
 

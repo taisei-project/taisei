@@ -15,6 +15,7 @@
 #include "gfx/fbmgr.h"
 #include "gfx/graphics.h"
 #include "i18n/i18n.h"
+#include "input.h"
 #include "memory/scratch.h"
 #include "replay/struct.h"
 #include "resource/postprocess.h"
@@ -396,7 +397,7 @@ static void stage_draw_collision_areas(GameSession *game) {
 
 #ifdef DEBUG
 	static bool enabled, keystate_saved;
-	bool keystate = gamekeypressed(KEY_HITAREAS);
+	bool keystate = input_game_key_pressed(KEY_HITAREAS);
 
 	if(keystate ^ keystate_saved) {
 		if(keystate) {

@@ -10,7 +10,6 @@
 
 #include "config.h"
 #include "eventloop/eventloop.h"
-#include "gamepad.h"
 #include "log.h"
 #include "progress.h"
 #include "random.h"
@@ -73,10 +72,6 @@ void taisei_quit(void) {
 
 bool taisei_quit_requested(void) {
 	return SDL_GetAtomicInt(&app.quitting);
-}
-
-bool gamekeypressed(KeyIndex key) {
-	return SDL_GetKeyboardState(NULL)[config_get_int(KEYIDX_TO_CFGIDX(key))] || gamepad_game_key_pressed(key);
 }
 
 static SDL_AtomicInt syncing_data;

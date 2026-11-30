@@ -15,6 +15,7 @@
 #include "eventloop/eventloop.h"
 #include "events.h"
 #include "i18n/i18n.h"
+#include "input.h"
 #include "lasers/draw.h"
 #include "log.h"
 #include "memory/scratch.h"
@@ -1170,7 +1171,7 @@ static SceneAction stage_scene_logic(void *arg) {
 		return SCENE_ACTION_SKIP_ALWAYS;
 	}
 
-	if(can_hold_to_skip(state) && gamekeypressed(KEY_SKIP)) {
+	if(can_hold_to_skip(state) && input_game_key_pressed(KEY_SKIP)) {
 		return SCENE_ACTION_SKIP;
 	}
 

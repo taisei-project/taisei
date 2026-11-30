@@ -15,6 +15,7 @@
 #include "entity.h"
 #include "gfx/graphics.h"
 #include "i18n/i18n.h"
+#include "input.h"
 #include "portrait.h"
 #include "random.h"
 #include "stage.h"
@@ -1296,7 +1297,7 @@ void process_boss(Boss **pboss) {
 	}
 
 	#ifdef DEBUG
-	if(env_get("TAISEI_SKIP_TO_DIALOG", 0) && gamekeypressed(KEY_FOCUS)) {
+	if(env_get("TAISEI_SKIP_TO_DIALOG", 0) && input_game_key_pressed(KEY_FOCUS)) {
 		over = true;
 	}
 	#endif

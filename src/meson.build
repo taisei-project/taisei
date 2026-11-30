@@ -245,6 +245,7 @@ taisei_src = files(
     'framerate.c',
     'gamepad.c',
     'gamesession.c',
+    'input.c',
     'item.c',
     'move.c',
     'player.c',

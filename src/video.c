@@ -8,6 +8,7 @@
 
 #include "video.h"
 
+#include "config.h"
 #include "debug_text.h"
 #include "dynarray.h"
 #include "eventloop/eventloop.h"

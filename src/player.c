@@ -13,6 +13,7 @@
 #include "gamepad.h"
 #include "gfx/graphics.h"
 #include "i18n/i18n.h"
+#include "input.h"
 #include "memory/scratch.h"
 #include "plrmodes.h"
 #include "projectile.h"
@@ -1556,7 +1557,7 @@ void player_fix_input(Player *plr, ReplayState *rpy_out) {
 
 		if(flag && !(plr->gamepadmove && (flag & INFLAGS_MOVE))) {
 			bool flagset = plr->inputflags & flag;
-			bool keyheld = gamekeypressed(key);
+			bool keyheld = input_game_key_pressed(key);
 
 			if(invert_shot && key == KEY_SHOT) {
 				keyheld = !keyheld;
