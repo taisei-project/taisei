@@ -44,6 +44,8 @@ void eventloop_enter(
 ) attr_nonnull(1, 2, 3);
 
 void eventloop_run(void);
+bool eventloop_quit(void);
+bool eventloop_quit_requested(void);
 
 FrameTimes eventloop_get_frame_times(void);
 const FPSCounters *eventloop_get_fps_counters(void);

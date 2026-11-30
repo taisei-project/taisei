@@ -29,6 +29,7 @@ extern struct evloop_s {
 	Scene *current_scene;
 	FrameTimes frame_times;
 	FPSCounters fps;
+	SDL_AtomicInt quitting;
 	int forced_frameskip;
 	bool headless;
 } evloop;

@@ -79,7 +79,7 @@ static SceneAction run_logic(Scene *scene) {
 		fpscounter_update(&evloop.fps.logic, time_get());
 	}
 
-	if(taisei_quit_requested()) {
+	if(eventloop_quit_requested()) {
 		a = SCENE_ACTION_STOP;
 	}
 
@@ -162,4 +162,12 @@ void eventloop_reset_fps_counters(FPSCounters *counters, hrtime_t init_frametime
 	fpscounter_reset(&counters->busy, init_frametime, now);
 	fpscounter_reset(&counters->logic, init_frametime, now);
 	fpscounter_reset(&counters->render, init_frametime, now);
+}
+
+bool eventloop_quit(void) {
+	return SDL_CompareAndSwapAtomicInt(&evloop.quitting, 0, 1);
+}
+
+bool eventloop_quit_requested(void) {
+	return SDL_GetAtomicInt(&evloop.quitting);
 }

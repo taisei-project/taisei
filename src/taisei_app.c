@@ -20,7 +20,6 @@
 #include <SDL3/SDL.h>
 
 static struct {
-	SDL_AtomicInt quitting;
 	bool kiosk_mode;
 	bool transient;
 } app;
@@ -65,13 +64,13 @@ void taisei_quit(void) {
 		return;
 	}
 
-	if(SDL_CompareAndSwapAtomicInt(&app.quitting, 0, 1)) {
+	if(eventloop_quit()) {
 		log_info("Exit requested");
 	}
 }
 
 bool taisei_quit_requested(void) {
-	return SDL_GetAtomicInt(&app.quitting);
+	return eventloop_quit_requested();
 }
 
 static SDL_AtomicInt syncing_data;
