@@ -6,8 +6,10 @@
  * Copyright (c) 2012-2026, Andrei Alexeyev <akari@taisei-project.org>.
  */
 
+#include "config.h"
 #include "eventloop_private.h"
 #include "events.h"
+#include "renderer/api.h"
 
 #include <emscripten.h>
 
