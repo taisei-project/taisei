@@ -119,7 +119,6 @@ taisei_base_dep = declare_dependency(
 taisei_internal_libs += { 'base' : {
     'lib' : libtaisei_base,
     'dep' : taisei_base_dep,
-    'src' : base_src
 }}
 
 #
@@ -142,7 +141,6 @@ taisei_iostream_dep = declare_dependency(
 taisei_internal_libs += { 'iostream' : {
     'lib' : libtaisei_iostream,
     'dep' : taisei_iostream_dep,
-    'src' : iostream_src
 }}
 
 #
@@ -165,7 +163,6 @@ taisei_vfs_dep = declare_dependency(
 taisei_internal_libs += { 'vfs' : {
     'lib' : libtaisei_vfs,
     'dep' : taisei_vfs_dep,
-    'src' : vfs_src
 }}
 
 #
@@ -188,7 +185,6 @@ taisei_shaderlib_dep = declare_dependency(
 taisei_internal_libs += { 'shaderlib' : {
     'lib' : libtaisei_shaderlib,
     'dep' : taisei_shaderlib_dep,
-    'src' : shaderlib_src
 }}
 
 #
@@ -205,13 +201,12 @@ libtaisei_pixmap = build_target('taisei-pixmap', pixmap_src,
 
 taisei_pixmap_dep = declare_dependency(
     dependencies : taisei_common_dep,
-    link_with : libtaisei_pixmap
+    link_with : libtaisei_pixmap,
 )
 
 taisei_internal_libs += { 'pixmap' : {
     'lib' : libtaisei_pixmap,
     'dep' : taisei_pixmap_dep,
-    'src' : pixmap_src
 }}
 
 #
@@ -284,6 +279,7 @@ subdir('dialog')
 subdir('eventloop')
 subdir('filewatch')
 subdir('gfx')
+subdir('i18n')
 subdir('lasers')
 subdir('menu')
 subdir('plrmodes')
@@ -300,6 +296,7 @@ taisei_src += [
     eventloop_src,
     filewatch_src,
     gfx_src,
+    i18n_src,
     lasers_src,
     menu_src,
     plrmodes_src,
@@ -314,18 +311,11 @@ taisei_src += [
 
 taisei_libs = []
 taisei_libs_deps = []
-taisei_libs_src = []
 
 foreach name, def : taisei_internal_libs
     taisei_libs += def['lib']
     taisei_libs_deps += def['dep']
-    taisei_libs_src += def['src']
 endforeach
-
-# i18n needs to know about other sources to build format string list
-i18n_scan_src = [taisei_src, stages_src, taisei_libs_src]
-subdir('i18n')
-taisei_src += i18n_src
 
 taisei_deps += [
     audio_deps,

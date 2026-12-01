@@ -40,4 +40,27 @@ l10n_mo_targets = i18n.gettext(meson.project_name(),
     args : xgettext_args,
 )[0]
 
+potfiles = files('POTFILES')
+fs = import('fs')
+
+format_strings_scan_src = []
+foreach f : fs.read(potfiles).strip().split('\n')
+    format_strings_scan_src += meson.project_source_root() / f
+endforeach
+
+format_strings_scan_src = files(format_strings_scan_src)
+
+format_strings = i18n.xgettext('format_strings',
+    format_strings_scan_src,
+    args : [ '-kF_', '--from-code=utf-8' ],
+    install : false
+)
+
+i18n_format_string_list = custom_target(
+    'format_string_list.c',
+    output : 'format_string_list.c',
+    input : format_strings,
+    command : [ extract_format_strings_script, '@INPUT@', '@OUTPUT@' ]
+)
+
 # NOTE: packaging and installation handled in resources/meson.build
