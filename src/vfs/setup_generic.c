@@ -11,6 +11,8 @@
 #include "loadpacks.h"
 #include "platform_paths/platform_paths.h"
 #include "public.h"
+
+#include "platform/syspath.h"
 #include "util/env.h"
 
 // NOTE: For simplicity, we will assume that vfs_sync is not needed in this backend.
@@ -25,10 +27,10 @@ void vfs_setup(CallChain next) {
 
 	if(storage_path) {
 		if(!cache_path) {
-			cache_path = cache_path_allocated = vfs_syspath_join_alloc(storage_path, "cache");
+			cache_path = cache_path_allocated = syspath_join_alloc(storage_path, "cache");
 		}
 
-		local_res_path = vfs_syspath_join_alloc(storage_path, "resources");
+		local_res_path = syspath_join_alloc(storage_path, "resources");
 	}
 
 	log_info("Resource path: %s", res_path ? res_path : "(NONE)");

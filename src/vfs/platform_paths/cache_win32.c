@@ -10,6 +10,7 @@
 #include "../public.h"
 
 #include "memory/scratch.h"
+#include "platform/syspath.h"
 #include "util/strbuf.h"
 #include "util/stringops.h"
 
@@ -32,7 +33,7 @@ const char *vfs_platformpath_cache(void) {
 			StringBuffer buf = { acquire_scratch_arena() };
 			utf16_to_utf8(SDL_wcslen(w_localappdata), w_localappdata, &buf);
 			CoTaskMemFree(w_localappdata);
-			cached = vfs_syspath_join_alloc(buf.start, "taisei\\cache");
+			cached = syspath_join_alloc(buf.start, "taisei\\cache");
 			release_scratch_arena(buf.arena);
 		}
 	}

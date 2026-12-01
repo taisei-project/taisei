@@ -36,7 +36,7 @@ static bool vfs_zippath_syspath(VFSNode *node, StringBuffer *buf) {
 	StringBuffer buf2 = { acquire_scratch_arena() };
 	vfs_node_repr(zpnode->znode, true, &buf2);
 	strbuf_printf(&buf2, "%c%s", PLATFORM_PATH_SEPARATOR, vfs_zippath_name(zpnode));
-	vfs_syspath_normalize_buffer(buf2.start, buf);
+	syspath_normalize_buffer(buf2.start, buf);
 	release_scratch_arena(buf2.arena);
 	return true;
 }

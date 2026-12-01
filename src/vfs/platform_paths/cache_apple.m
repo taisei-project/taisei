@@ -7,8 +7,10 @@
 */
 
 #include "platform_paths.h"
-#include "util.h"
 #include "../syspath_public.h"
+
+#include "platform/syspath.h"
+#include "util.h"
 
 #import <Foundation/NSArray.h>
 #import <Foundation/NSPathUtilities.h>
@@ -23,7 +25,7 @@ const char *vfs_platformpath_cache(void) {
 			const char *path = [[array objectAtIndex:0] fileSystemRepresentation];
 
 			if(path) {
-				cached = vfs_syspath_join_alloc(path, "taisei");
+				cached = syspath_join_alloc(path, "taisei");
 			}
 		}
 	}}

@@ -8,8 +8,8 @@
 
 #include "platform_paths.h"
 
-#include "../syspath_public.h"
 #include "log.h"
+#include "platform/syspath.h"
 
 #include <SDL3/SDL.h>
 
@@ -24,7 +24,7 @@ const char *vfs_platformpath_resroot(void) {
 			return NULL;
 		}
 
-		cached = vfs_syspath_join_alloc(basepath, TAISEI_BUILDCONF_DATA_PATH);
+		cached = syspath_join_alloc(basepath, TAISEI_BUILDCONF_DATA_PATH);
 	}
 
 	return cached;

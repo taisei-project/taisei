@@ -178,7 +178,7 @@ static void vfs_syspath_repr(VFSNode *node, StringBuffer *buf) {
 
 static bool vfs_syspath_syspath(VFSNode *node, StringBuffer *buf) {
 	auto pnode = VFS_NODE_CAST(VFSSysPathNode, node);
-	vfs_syspath_normalize_buffer(pnode->path, buf);
+	syspath_normalize_buffer(pnode->path, buf);
 	return true;
 }
 
@@ -360,61 +360,6 @@ VFS_NODE_FUNCS(VFSSysPathNode, {
 	.munmap = vfs_syspath_munmap,
 });
 
-void vfs_syspath_normalize(char *buf, size_t bufsize, const char *path) {
-	// here we just remove redundant separators and convert forward slashes to back slashes.
-	// no need to bother with . and ..
-
-	// paths starting with two separators are a special case however (network shares)
-	// and are handled appropriately.
-
-	char *bufptr = buf;
-	const char *pathptr = path;
-	bool skip = false;
-
-	while(*pathptr && bufptr < (buf + bufsize - 1)) {
-		if(!skip) {
-			*bufptr++ = (*pathptr == '/' ? '\\' : *pathptr);
-		}
-
-		skip = (
-			strchr("/\\", pathptr[0]) &&
-			strchr("/\\", pathptr[1]) &&
-			(bufptr - buf > 1)
-		);
-
-		++pathptr;
-	}
-
-	*bufptr = 0;
-}
-
-static bool is_absolute(const char *path, size_t len) {
-	// starts with drive letter or path separator?
-	return
-		(len >= 1 && strchr(PLATFORM_PATH_SEPARATORS, path[0])) ||
-		(len >= 2 && path[1] == ':' && isalpha((uchar)path[0]));
-}
-
-void vfs_syspath_join(char *buf, size_t bufsize, const char *parent, const char *child) {
-	size_t l_parent = strlen(parent);
-	size_t l_child = strlen(child);
-	char sep = vfs_get_syspath_separator();
-	assert(bufsize >= l_parent + l_child + 2);
-
-	if(is_absolute(child, l_child)) {
-		memcpy(buf, child, l_child + 1);
-	} else {
-		memcpy(buf, parent, l_parent);
-		buf += l_parent;
-
-		if(l_parent && !strchr(PLATFORM_PATH_SEPARATORS, parent[l_parent - 1])) {
-			*buf++ = sep;
-		}
-
-		memcpy(buf, child, l_child + 1);
-	}
-}
-
 static bool vfs_syspath_validate(char *path) {
 	char *c = strchr(path, ':');
 
@@ -432,7 +377,7 @@ static bool vfs_syspath_validate(char *path) {
 }
 
 static VFSNode *vfs_syspath_create_internal(char *path) {
-	vfs_syspath_normalize_inplace(path);
+	syspath_normalize_inplace(path);
 
 	if(!vfs_syspath_validate(path)) {
 		return NULL;

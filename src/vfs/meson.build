@@ -14,20 +14,13 @@ vfs_src = files(
     'public.c',
     'readonly_wrapper.c',
     'syspath_public.c',
+    f'syspath_@platform_path_impl@.c',
     'union.c',
     'vdir.c',
-    'zipfile_public.c',
     'zipfile.c',
+    'zipfile_public.c',
     'zippath.c',
 )
-
-if have_posix
-    vfs_src += files('syspath_posix.c')
-elif host_machine.system() == 'windows'
-    vfs_src += files('syspath_win32.c')
-else
-    vfs_src += files('syspath_posix.c') # eeehh, maybe it'll work ¯\_(ツ)_/¯
-endif
 
 if host_machine.system() == 'emscripten'
     vfs_src += files(

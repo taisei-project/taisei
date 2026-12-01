@@ -114,7 +114,7 @@ static void vfs_syspath_repr(VFSNode *node, StringBuffer *buf) {
 
 static bool vfs_syspath_syspath(VFSNode *node, StringBuffer *buf) {
 	auto pnode = VFS_NODE_CAST(VFSSysPathNode, node);
-	vfs_syspath_normalize_buffer(pnode->path, buf);
+	syspath_normalize_buffer(pnode->path, buf);
 	return true;
 }
 
@@ -262,45 +262,8 @@ VFS_NODE_FUNCS(VFSSysPathNode, {
 #endif
 });
 
-void vfs_syspath_normalize(char *buf, size_t bufsize, const char *path) {
-	char *bufptr = buf;
-	const char *pathptr = path;
-	bool skip = false;
-
-	while(*pathptr && bufptr < (buf + bufsize - 1)) {
-		if(!skip) {
-			*bufptr++ = *pathptr;
-		}
-
-		skip = (pathptr[0] == '/' && pathptr[1] == '/');
-		++pathptr;
-	}
-
-	*bufptr = 0;
-}
-
-void vfs_syspath_join(char *buf, size_t bufsize, const char *parent, const char *child) {
-	size_t l_parent = strlen(parent);
-	size_t l_child = strlen(child);
-	char sep = vfs_get_syspath_separator();
-	assert(bufsize >= l_parent + l_child + 2);
-
-	if(child[0] == sep) {
-		memcpy(buf, child, l_child + 1);
-	} else {
-		memcpy(buf, parent, l_parent);
-		buf += l_parent;
-
-		if(l_parent && parent[l_parent - 1] != sep) {
-			*buf++ = sep;
-		}
-
-		memcpy(buf, child, l_child + 1);
-	}
-}
-
 static VFSNode *vfs_syspath_create_internal(char *path) {
-	vfs_syspath_normalize_inplace(path);
+	syspath_normalize_inplace(path);
 	return &VFS_ALLOC(VFSSysPathNode, {
 		.path = path,
 	})->as_generic;

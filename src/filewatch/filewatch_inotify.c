@@ -11,7 +11,7 @@
 #include "events.h"
 #include "hashtable.h"
 #include "list.h"
-#include "vfs/syspath_public.h"
+#include "platform/syspath.h"
 
 #include <alloca.h>
 #include <errno.h>
@@ -296,7 +296,7 @@ static bool split_path(char *pathbuf, const char **dirpath, const char **filenam
 	size_t plen = strlen(pathbuf);
 
 	// Strip trailing slash
-	// TODO: maybe guarantee this in vfs_syspath_normalize?
+	// TODO: maybe guarantee this in syspath_normalize?
 	while(pathbuf[plen - 1] == '/') {
 		pathbuf[plen - 1] = 0;
 
@@ -336,7 +336,7 @@ FileWatch *filewatch_watch(const char *syspath) {
 	// NOTE: we want to normalize the path, but not resolve symlinks,
 	// so realpath(2) is not appropriate.
 	char pathbuf[strlen(syspath) + 1];
-	vfs_syspath_normalize(pathbuf, sizeof(pathbuf), syspath);
+	syspath_normalize(pathbuf, sizeof(pathbuf), syspath);
 
 	const char *dirpath, *filename;
 	if(UNLIKELY(!split_path(pathbuf, &dirpath, &filename))) {

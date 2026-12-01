@@ -11,6 +11,6 @@
 
 #include "private.h"
 
-#include "platform/path.h"
+#include "platform/syspath.h"
 
 VFSNode *vfs_syspath_create(const char *path);

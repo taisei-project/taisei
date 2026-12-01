@@ -22,3 +22,16 @@ endif
 if host_machine.system() == 'nx'
     platform_src += files('arch_switch.c')
 endif
+
+if have_posix
+    platform_path_impl = 'posix'
+elif host_machine.system() == 'windows'
+    platform_path_impl = 'win32'
+else
+    platform_path_impl = 'posix'   # eeehh, maybe it'll work ¯\_(ツ)_/¯
+endif
+
+platform_src += files(
+    'syspath.c',
+    f'syspath_@platform_path_impl@.c'
+)

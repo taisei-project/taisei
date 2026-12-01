@@ -9,6 +9,8 @@
 #pragma once
 #include "taisei.h"
 
+#include "util/strbuf.h"
+
 #ifdef _WIN32
 	#define PLATFORM_PATH_SEPARATORS "\\/"
 #else
@@ -18,3 +20,9 @@
 
 // The preferred separator
 #define PLATFORM_PATH_SEPARATOR PLATFORM_PATH_SEPARATORS[0]
+
+void syspath_normalize(char *buf, size_t bufsize, const char *path);
+char *syspath_normalize_inplace(char *path);
+char *syspath_normalize_buffer(const char *path, StringBuffer *buf);
+void syspath_join(char *buf, size_t bufsize, const char *parent, const char *child);
+char *syspath_join_alloc(const char *parent, const char *child);

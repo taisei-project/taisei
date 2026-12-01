@@ -7,7 +7,8 @@
  */
 
 #include "platform_paths.h"
-#include "../syspath_public.h"
+
+#include "platform/syspath.h"
 #include "util/env.h"
 
 const char *vfs_platformpath_cache(void) {
@@ -17,12 +18,12 @@ const char *vfs_platformpath_cache(void) {
 		const char *xdg_cache = env_get_string_nonempty("XDG_CACHE_HOME", NULL);
 
 		if(xdg_cache) {
-			cached = vfs_syspath_join_alloc(xdg_cache, "taisei");
+			cached = syspath_join_alloc(xdg_cache, "taisei");
 		} else {
 			const char *home = env_get_string_nonempty("HOME", NULL);
 
 			if(home) {
-				cached = vfs_syspath_join_alloc(home, ".cache/taisei");
+				cached = syspath_join_alloc(home, ".cache/taisei");
 			}
 		}
 	}

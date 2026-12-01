@@ -234,7 +234,10 @@ src/platform/choice_dialog_win32.c
 src/platform/gamemode.c
 src/platform/gamemode.h
 src/platform/gamemode_stub.c
-src/platform/path.h
+src/platform/syspath.c
+src/platform/syspath.h
+src/platform/syspath_posix.c
+src/platform/syspath_win32.c
 src/player.c
 src/player.h
 src/plrmodes.c
