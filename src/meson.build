@@ -210,37 +210,108 @@ taisei_internal_libs += { 'pixmap' : {
 }}
 
 #
-#   libtaisei: everything else (that hasn't been split up yet)
+#   libtaisei-engine: framework systems (video, rendering, audio, resources, input, etc.)
 #
 
-taisei_deps = [
-    taisei_common_dep,
+subdir('audio')
+subdir('eventloop')
+subdir('filewatch')
+subdir('gfx')
+subdir('i18n')
+subdir('renderer')
+subdir('resource')
+
+taisei_engine_deps = [
+    taisei_base_dep,
+    taisei_iostream_dep,
+    taisei_pixmap_dep,
+    taisei_shaderlib_dep,
+    taisei_vfs_dep,
+
+    audio_deps,
+    filewatch_deps,
+    renderer_deps,
+
     dep_basisu_transcoder,
     dep_freetype,
-    dep_koishi,
     dep_libunibreak,
     dep_zlib,
     dep_zstd,
 ]
 
-taisei_src = files(
+taisei_engine_src = files(
     'aniplayer.c',
+    'config.c',
+    'debug_text.c',
+    'events.c',
+    'framerate.c',
+    'gamepad.c',
+    'input.c',
+    'random.c',
+    'transition.c',
+    'video.c',
+    'video_postprocess.c',
+    'watchdog.c',
+)
+
+taisei_engine_src += [
+    audio_src,
+    eventloop_src,
+    filewatch_src,
+    gfx_src,
+    i18n_src,
+    renderer_src,
+    resource_src,
+
+    # FIXME: these are needed until all libs are isolated in their own root subdirs
+    pixmap_engine_src,
+]
+
+libtaisei_engine = build_target('taisei-engine', taisei_engine_src, version_deps,
+    target_type : internal_lib_type,
+    dependencies : taisei_engine_deps,
+    install : false,
+)
+
+taisei_engine_dep = declare_dependency(
+    dependencies : taisei_common_dep,
+    link_with : libtaisei_engine,
+)
+
+taisei_internal_libs += { 'engine' : {
+    'lib' : libtaisei_engine,
+    'dep' : taisei_engine_dep,
+}}
+
+#
+#   libtaisei: everything else (that hasn't been split up yet)
+#
+
+taisei_deps = [
+    taisei_engine_dep,
+    dep_koishi,
+
+    # FIXME: only for library version logging in main.c
+    dep_freetype,
+    dep_libunibreak,
+    dep_zstd,
+
+    dep_zlib,  # main.c, progress.c
+]
+
+taisei_src = files(
     'boss.c',
     'cli.c',
     'common_tasks.c',
-    'config.c',
     'credits.c',
-    'debug_text.c',
     'dialog.c',
     'difficulty.c',
     'enemy.c',
     'enemy_classes.c',
     'entity.c',
-    'events.c',
-    'framerate.c',
-    'gamepad.c',
     'gamesession.c',
-    'input.c',
+    # FIXME: move out of gfx/; the rest of gfx/ is in libtaisei-engine
+    'gfx/graphics.c',
     'item.c',
     'move.c',
     'player.c',
@@ -249,7 +320,6 @@ taisei_src = files(
     'progress.c',
     'projectile.c',
     'projectile_prototypes.c',
-    'random.c',
     'screencap.c',
     'stage.c',
     'stagedraw.c',
@@ -259,11 +329,7 @@ taisei_src = files(
     'stageutils.c',
     'stats.c',
     'taisei_app.c',
-    'transition.c',
     'transition_rules.c',
-    'video.c',
-    'video_postprocess.c',
-    'watchdog.c',
 )
 
 if is_developer_build
@@ -272,41 +338,24 @@ if is_developer_build
     )
 endif
 
-subdir('audio')
 subdir('coroutine')
 subdir('cutscenes')
 subdir('dialog')
-subdir('eventloop')
-subdir('filewatch')
-subdir('gfx')
-subdir('i18n')
 subdir('lasers')
 subdir('menu')
 subdir('plrmodes')
-subdir('renderer')
 subdir('replay')
-subdir('resource')
 subdir('stages')
 
 taisei_src += [
-    audio_src,
     coroutine_src,
     cutscenes_src,
     dialog_src,
-    eventloop_src,
-    filewatch_src,
-    gfx_src,
-    i18n_src,
     lasers_src,
     menu_src,
     plrmodes_src,
-    renderer_src,
     replay_src,
-    resource_src,
     # NOTE: stages_src added later
-
-    # FIXME: these are needed until all libs are isolated in their own root subdirs
-    pixmap_game_src,
 ]
 
 taisei_libs = []
@@ -316,11 +365,6 @@ foreach name, def : taisei_internal_libs
     taisei_libs += def['lib']
     taisei_libs_deps += def['dep']
 endforeach
-
-taisei_deps += [
-    audio_deps,
-    renderer_deps,
-]
 
 taisei_deps_linkwhole = [
     dep_m_linkwhole
@@ -337,8 +381,14 @@ if stages_live_reload
         libstages_opts += ['optimization=g']
     endif
 
+    # Everything is linked into the executable; the module only needs the headers
+    taisei_stages_deps = []
+    foreach dep : taisei_deps
+        taisei_stages_deps += dep.partial_dependency(compile_args : true, includes : true)
+    endforeach
+
     taisei_stages = shared_module('taisei-stages', stages_src, version_deps,
-        dependencies : [taisei_deps_linkwhole, taisei_deps],
+        dependencies : [taisei_deps_linkwhole, taisei_stages_deps],
         c_args : taisei_c_args,
         build_by_default : true,
         gnu_symbol_visibility : 'hidden',
@@ -553,7 +603,7 @@ if host_machine.system() == 'emscripten'
         warning('Installing private static library to work around a Meson bug: https://github.com/mesonbuild/meson/issues/12638')
     endif
 
-    libtaisei = static_library(taisei_basename, taisei_src, taisei_main_src, version_deps,
+    libtaisei = static_library(taisei_basename, taisei_src, taisei_main_src,
         dependencies : [taisei_deps_linkwhole, taisei_deps, taisei_libs_deps],
         c_args : [em_common_args, taisei_c_args],
         install : meson_link_whole_is_broken,
@@ -598,7 +648,7 @@ if host_machine.system() == 'emscripten'
     bindist_deps += taisei_js
 elif host_machine.system() == 'nx'
     taisei_elf_name = '@0@.elf'.format(taisei_basename)
-    taisei_elf = executable(taisei_elf_name, taisei_src, taisei_main_src, version_deps,
+    taisei_elf = executable(taisei_elf_name, taisei_src, taisei_main_src,
         dependencies : [taisei_deps_linkwhole, taisei_deps, taisei_libs_deps],
         c_args : taisei_c_args,
         link_args : taisei_link_args,
@@ -641,7 +691,7 @@ elif host_machine.system() == 'nx'
     )
     bindist_deps += taisei_nro
 else
-    libtaisei = static_library(taisei_basename, taisei_src, version_deps,
+    libtaisei = static_library(taisei_basename, taisei_src,
         dependencies : [taisei_deps, taisei_libs_deps],
         c_args : taisei_c_args,
         install : false,

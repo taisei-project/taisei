@@ -10,4 +10,4 @@ subdir('fileformats')
 pixmap_src += pixmap_fileformats_src
 
 # TODO: move
-pixmap_game_src = files('pixmap_vfs.c')
+pixmap_engine_src = files('pixmap_vfs.c')

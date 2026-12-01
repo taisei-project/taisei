@@ -1,6 +1,7 @@
 
 filewatch_enabled = is_developer_build
 filewatch_src = []
+filewatch_deps = []
 
 if filewatch_enabled
     # For shims like inotify-kqueue
@@ -21,7 +22,7 @@ if filewatch_enabled
 endif
 
 if filewatch_enabled
-    taisei_deps += inotify_dep
+    filewatch_deps += inotify_dep
     filewatch_src += files('filewatch_inotify.c')
 else
     filewatch_src += files('filewatch_null.c')
