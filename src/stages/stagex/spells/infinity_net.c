@@ -9,8 +9,6 @@
 #include "spells.h"
 
 #include "util/sort_r.h"
-#include "gamesession.h"
-#include "random.h"
 
 typedef struct LatticeNode LatticeNode;
 struct LatticeNode {

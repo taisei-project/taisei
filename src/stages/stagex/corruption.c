@@ -8,23 +8,8 @@
 
 #include "corruption.h"
 
-#include "coroutine/taskdsl.h"
-#include "config.h"
-#include "dialog.h"
-#include "enemy.h"
-#include "gamesession.h"
-#include "item.h"
-#include "lasers/laser.h"
-#include "projectile.h"
-#include "random.h"
-#include "stage.h"
-#include "stageinfo.h"
+#include "stages/common_imports.h"
 #include "video.h"
-#include "projectile.h"
-#include "stagedraw.h"
-#include "gfx/fbutil.h"
-#include "util/glm.h"
-#include "gfx/graphics.h"
 
 #define CORRUPTION_SDF_RANGE 64
 #define MAX_ZONES 128

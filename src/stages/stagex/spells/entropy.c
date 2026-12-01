@@ -7,8 +7,8 @@
  */
 
 #include "spells.h"
+
 #include "bitarray.h"
-#include "random.h"
 
 enum {
 	PARTS = 128,

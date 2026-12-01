@@ -7,7 +7,6 @@
  */
 
 #include "spells.h"
-#include "gamesession.h"
 
 static int idxmod(int i, int n) {   // TODO move into utils?
 	return (n + i) % n;

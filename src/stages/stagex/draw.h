@@ -9,8 +9,9 @@
 #pragma once
 #include "taisei.h"
 
+#include "color.h"
+#include "coroutine/coevent.h"
 #include "renderer/api.h"
-#include "stageinfo.h"
 #include "stageutils.h"
 
 typedef struct StageXDrawData {

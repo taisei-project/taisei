@@ -7,7 +7,6 @@
  */
 
 #include "spells.h"
-#include "gamesession.h"
 
 static void draw_scuttle_proj(Projectile *p, int t, ProjDrawRuleArgs args) {
 	Animation *ani = res_anim("boss/scuttle");
