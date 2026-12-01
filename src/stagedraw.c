@@ -393,9 +393,8 @@ FBPair *stage_get_postprocess_fbpair(void) {
 }
 
 static void stage_draw_collision_areas(GameSession *game) {
-	StageInstance *stage = &game->stage;
-
 #ifdef DEBUG
+	StageInstance *stage = &game->stage;
 	static bool enabled, keystate_saved;
 	bool keystate = input_game_key_pressed(KEY_HITAREAS);
 
@@ -1603,13 +1602,12 @@ static void stage_draw_hud_text(GameSession *game, struct labels_s* labels) {
 }
 
 void stage_draw_bottom_text(GameSession *game) {
-	StageInstance *stage = &game->stage;
-
 	char buf[64];
 	Font *font;
 	auto fps = eventloop_get_fps_counters();
 
 #ifdef DEBUG
+	StageInstance *stage = &game->stage;
 	snprintf(buf, sizeof(buf), "%.2f lfps, %.2f rfps, frames: %d (%d:%02d) ",
 		fps->logic.fps,
 		fps->render.fps,
