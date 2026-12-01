@@ -7,8 +7,6 @@
  */
 
 #include "nonspells.h"
-#include "gamesession.h"
-#include "random.h"
 
 TASK(wallproj, { BoxedProjectile p; }) {
 	Projectile *p = TASK_BIND(ARGS.p);

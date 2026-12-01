@@ -9,8 +9,9 @@
 #pragma once
 #include "taisei.h"
 
-#include "stages/common_imports.h"   // IWYU pragma: export
 #include "../yumemi.h"   // IWYU pragma: export
+
+#include "stages/common_imports.h"   // IWYU pragma: export
 
 DECLARE_EXTERN_TASK_WITH_INTERFACE(stagex_midboss_nonspell_1, BossAttack);
 

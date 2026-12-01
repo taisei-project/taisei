@@ -8,9 +8,7 @@
 
 #include "scuttle.h"
 
-#include "common_tasks.h"
-#include "i18n/i18n.h"
-#include "gfx/graphics.h"
+#include "stages/common_imports.h"
 
 void stagex_draw_scuttle_spellbg(Boss *h, int time) {
 	// TODO: this is a quick placeholder based on her stage 3 BG; it looks okay but something more elaborate might be warranted

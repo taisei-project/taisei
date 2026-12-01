@@ -7,8 +7,6 @@
  */
 
 #include "spells.h"
-#include "gamesession.h"
-#include "random.h"
 
 #define GRID_W 32
 #define GRID_H (int)(((real)VIEWPORT_H/VIEWPORT_W) * (GRID_W + 0.5))
