@@ -7,11 +7,10 @@
  */
 
 #include "background_anim.h"
+
 #include "draw.h"
 
-#include "gamesession.h"
-#include "stageutils.h"
-#include "util/glm.h"
+#include "stages/common_imports.h"
 
 TASK(animate_bg) {
 	Stage3DrawData *dd = stage3_get_draw_data();

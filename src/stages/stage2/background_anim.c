@@ -7,11 +7,10 @@
  */
 
 #include "background_anim.h"
+
 #include "draw.h"
 
-#include "stageutils.h"
-#include "common_tasks.h"
-#include "util/glm.h"
+#include "stages/common_imports.h"
 
 TASK(animate_color_shift) {
 	Stage2DrawData *draw_data = stage2_get_draw_data();

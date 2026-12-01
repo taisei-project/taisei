@@ -8,10 +8,8 @@
 
 #include "hina.h"
 
-#include "gamesession.h"
-#include "renderer/api.h"
-#include "i18n/i18n.h"
-#include "stage.h"
+#include "resource/animation.h"
+#include "stages/common_imports.h"
 
 void stage2_draw_hina_spellbg(Boss *h, int time) {
 	SpriteParams sp = {

@@ -12,7 +12,6 @@
 #include "stagedraw.h"
 #include "stageutils.h"
 #include "util/glm.h"
-#include "gfx/graphics.h"
 
 static Stage3DrawData *stage3_draw_data;
 

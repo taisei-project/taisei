@@ -8,10 +8,7 @@
 
 #include "dpstest.h"
 
-#include "enemy.h"
-#include "enemy_classes.h"
-#include "gamesession.h"
-#include "stage.h"
+#include "stages/common_imports.h"
 
 TASK(single_fairy) {
 	for(;;) {

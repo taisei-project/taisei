@@ -8,9 +8,7 @@
 
 #include "cirno.h"
 
-#include "common_tasks.h"
-#include "gfx/graphics.h"
-#include "i18n/i18n.h"
+#include "stages/common_imports.h"
 
 void stage1_draw_cirno_spellbg(Boss *c, int time) {
 	r_color4(0.5, 0.5, 0.5, 1.0);

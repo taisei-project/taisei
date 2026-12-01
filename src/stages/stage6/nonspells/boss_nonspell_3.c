@@ -7,10 +7,6 @@
  */
 
 #include "nonspells.h"
-#include "stagetext.h"
-#include "i18n/i18n.h"
-
-#include "common_tasks.h"
 
 TASK(scythe_explode, { BoxedEllyScythe scythe; }) {
 	EllyScythe *scythe = TASK_BIND(ARGS.scythe);

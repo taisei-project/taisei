@@ -7,11 +7,10 @@
  */
 
 #include "background_anim.h"
+
 #include "draw.h"
 
-#include "common_tasks.h"
-#include "random.h"
-#include "stageutils.h"
+#include "stages/common_imports.h"
 
 TASK(stage5_bg_update) {
 	Stage5DrawData *stage5_draw_data = stage5_get_draw_data();

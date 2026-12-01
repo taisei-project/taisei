@@ -9,7 +9,8 @@
 #pragma once
 #include "taisei.h"
 
-#include "boss.h"  // IWYU pragma: keep
+#include "coroutine/taskdsl.h"
+#include "entity.h"
 
 void stage5_events(void);
 Boss *stage5_spawn_iku(cmplx);

@@ -8,8 +8,7 @@
 
 #include "wriggle.h"
 
-#include "boss.h"
-#include "i18n/i18n.h"
+#include "stages/common_imports.h"
 
 Boss *stage2_spawn_wriggle(cmplx pos) {
 	Boss *wriggle = create_boss(N_("Wriggle"), "wriggle", pos);

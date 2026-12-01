@@ -10,8 +10,8 @@
 #include "taisei.h"
 
 #include "coroutine/taskdsl.h"
-#include "renderer/api.h"
 #include "move.h"
+#include "renderer/api.h"
 
 DEFINE_ENTITY_TYPE(IkuSlave, {
 	struct {

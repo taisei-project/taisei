@@ -8,15 +8,12 @@
 
 #include "elly.h"
 
-#include "config.h"
 #include "draw.h"
-#include "random.h"
-#include "spells/spells.h"
 
-#include "stagedraw.h"
-#include "util/glm.h"
-#include "gfx/graphics.h"
-#include "i18n/i18n.h"
+#include "config.h"
+#include "gfx/fbpair.h"
+#include "gfx/fbutil.h"
+#include "stages/common_imports.h"
 
 TASK(elly_animate_colors, { BoxedBoss boss; }) {
 	auto boss = TASK_BIND(ARGS.boss);

@@ -9,7 +9,8 @@
 #pragma once
 #include "taisei.h"
 
-#include "boss.h"  // IWYU pragma: keep
+#include "coroutine/taskdsl.h"
+#include "entity.h"
 
 Boss *stage6_spawn_elly(cmplx);
 DECLARE_EXTERN_TASK(stage6_timeline);

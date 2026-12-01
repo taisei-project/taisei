@@ -6,9 +6,9 @@
  * Copyright (c) 2012-2026, Andrei Alexeyev <akari@taisei-project.org>.
  */
 
-#include "gfx/graphics.h"
-#include "random.h"
 #include "spells.h"
+
+#include "resource/texture.h"
 
 // TODO SUPER REDESIGN THIS, IT'S A MESS!
 

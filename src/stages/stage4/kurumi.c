@@ -8,11 +8,7 @@
 
 #include "kurumi.h"
 
-#include "audio/audio.h"
-#include "gfx/graphics.h"
-#include "i18n/i18n.h"
-#include "random.h"
-#include "stage.h"
+#include "stages/common_imports.h"
 
 DEFINE_EXTERN_TASK(stage4_boss_nonspell_burst) {
 	Boss *b = TASK_BIND(ARGS.boss);

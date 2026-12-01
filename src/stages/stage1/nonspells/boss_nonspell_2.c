@@ -7,7 +7,6 @@
  */
 
 #include "nonspells.h"
-#include "random.h"
 
 TASK(snowburst, { BoxedBoss boss; }) {
 	Boss *boss = TASK_BIND(ARGS.boss);
