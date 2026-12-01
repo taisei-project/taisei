@@ -407,6 +407,8 @@ src/resource/texture_loader/texture_loader.c
 src/resource/texture_loader/texture_loader.h
 src/ringbuf.c
 src/ringbuf.h
+src/screencap.c
+src/screencap.h
 src/shaderlib/cache.c
 src/shaderlib/cache.h
 src/shaderlib/defs.h
