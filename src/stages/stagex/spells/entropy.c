@@ -314,6 +314,8 @@ DEFINE_EXTERN_TASK(stagex_spell_entropy) {
 	BEGIN_BOSS_ATTACK(&ARGS);
 
 	for(int wave = 0; wave < NUM_WAVES - OMIT_WAVES; wave++) {
-		INVOKE_TASK_DELAYED(wave * WAVE_DELAY, spawn_wave, ENT_BOX(boss), wave);
+		INVOKE_SUBTASK_DELAYED(wave * WAVE_DELAY, spawn_wave, ENT_BOX(boss), wave);
 	}
+
+	AWAIT_SUBTASKS;
 }
