@@ -7,16 +7,14 @@
  */
 
 #include "timeline.h"   // IWYU pragma: keep
+
 #include "background_anim.h"
 #include "corruption.h"
 #include "nonspells/nonspells.h"
 #include "scuttle.h"
-#include "spells/spells.h"
 #include "stagex.h"
 
 #include "stages/common_imports.h"
-#include "gamesession.h"
-#include "random.h"
 
 #define BEATS 86
 

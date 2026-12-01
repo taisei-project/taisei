@@ -7,9 +7,9 @@
  */
 
 #include "spells.h"
+
 #include "../corruption.h"
-#include "gamesession.h"
-#include "random.h"
+#include "../stagex.h"
 
 #define MARKED_PFLAGS (PFLAG_NOMOVE | PFLAG_MANUALANGLE)
 

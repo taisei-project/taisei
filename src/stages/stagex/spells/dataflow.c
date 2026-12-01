@@ -7,8 +7,8 @@
  */
 
 #include "spells.h"
-#include "gamesession.h"
-#include "random.h"
+
+#include "ringbuf.h"
 
 TASK(dataline_bit, { BoxedLaser l; real speed; }) {
 	Laser *l = NOT_NULL(ENT_UNBOX(ARGS.l));

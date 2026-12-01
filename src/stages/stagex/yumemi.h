@@ -9,9 +9,9 @@
 #pragma once
 #include "taisei.h"
 
+#include "coroutine/coevent.h"
 #include "entity.h"
 #include "resource/sprite.h"
-#include "coroutine/coevent.h"
 
 DEFINE_ENTITY_TYPE(YumemiSlave, {
 	struct {

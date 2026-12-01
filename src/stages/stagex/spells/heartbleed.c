@@ -7,8 +7,6 @@
  */
 
 #include "spells.h"
-#include "gamesession.h"
-#include "random.h"
 
 static real heartbeat(real x) {
 	// Not meant to be realistic, just tuned to look nice
