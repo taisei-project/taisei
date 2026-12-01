@@ -9,8 +9,9 @@
 #pragma once
 #include "taisei.h"
 
-#include "stages/common_imports.h"  // IWYU pragma: export
 #include "../cirno.h"  // IWYU pragma: export
+
+#include "stages/common_imports.h"  // IWYU pragma: export
 
 DECLARE_EXTERN_TASK_WITH_INTERFACE(stage1_midboss_nonspell_1, BossAttack);
 DECLARE_EXTERN_TASK_WITH_INTERFACE(stage1_boss_nonspell_1, BossAttack);

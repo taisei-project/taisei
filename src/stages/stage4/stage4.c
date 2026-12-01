@@ -10,13 +10,11 @@
 
 #include "background_anim.h"
 #include "draw.h"
-#include "i18n/i18n.h"
 #include "kurumi.h"
 #include "spells/spells.h"
 #include "timeline.h"   // IWYU pragma: keep
 
-#include "portrait.h"
-#include "stage.h"
+#include "stages/common_imports.h"
 
 /*
  *  See the definition of AttackInfo in boss.h for information on how to set up the idmaps.

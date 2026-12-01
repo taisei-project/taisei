@@ -11,11 +11,10 @@
 #include "background_anim.h"
 #include "kurumi.h"
 #include "nonspells/nonspells.h"
-#include "random.h"
 #include "stage4.h"
 
 #include "stages/common_imports.h"
-#include "../stage6/elly.h"
+#include "stages/stage6/elly.h"
 
 static void stage4_dialog_pre_boss(void) {
 	PlayerMode *pm = GAME.plr.mode;

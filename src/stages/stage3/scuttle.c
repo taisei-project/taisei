@@ -8,10 +8,7 @@
 
 #include "scuttle.h"
 
-#include "common_tasks.h"
-#include "gfx/graphics.h"
-#include "i18n/i18n.h"
-#include "stage.h"
+#include "stages/common_imports.h"
 
 void stage3_draw_scuttle_spellbg(Boss *h, int time) {
 	float a = 1.0;

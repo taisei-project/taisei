@@ -6,12 +6,11 @@
  * Copyright (c) 2012-2026, Andrei Alexeyev <akari@taisei-project.org>.
  */
 
-#include "random.h"
 #include "spells.h"
 
-#include "i18n/i18n.h"
-
 #include "../draw.h"
+
+#include <stdio.h>
 
 #define LASER_LENGTH 60
 

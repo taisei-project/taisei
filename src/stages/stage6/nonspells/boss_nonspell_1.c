@@ -7,7 +7,6 @@
  */
 
 #include "nonspells.h"
-#include "../elly.h"
 
 DEFINE_EXTERN_TASK(stage6_boss_nonspell_scythe_common) {
 	EllyScythe *scythe = TASK_BIND(ARGS.scythe);

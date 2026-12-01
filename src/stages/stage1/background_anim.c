@@ -7,10 +7,10 @@
  */
 
 #include "background_anim.h"
+
 #include "draw.h"
 
-#include "stage.h"
-#include "stageutils.h"
+#include "stages/common_imports.h"
 
 void stage1_bg_raise_camera(void) {
 	Stage1DrawData *draw_data = stage1_get_draw_data();

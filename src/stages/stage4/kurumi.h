@@ -9,7 +9,9 @@
 #pragma once
 #include "taisei.h"
 
-#include "boss.h"   // IWYU pragma: keep
+#include "coroutine/taskdsl.h"
+#include "entity.h"
+#include "move.h"
 
 DECLARE_EXTERN_TASK(stage4_boss_nonspell_burst, { BoxedBoss boss; int duration; int count; });
 DECLARE_EXTERN_TASK(stage4_boss_nonspell_redirect, { BoxedProjectile proj; MoveParams new_move; });

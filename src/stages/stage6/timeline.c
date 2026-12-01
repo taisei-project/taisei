@@ -11,9 +11,10 @@
 #include "background_anim.h"
 #include "elly.h"
 #include "nonspells/nonspells.h"
-#include "random.h"
 #include "spells/spells.h"
 #include "stage6.h"
+
+#include "stages/common_imports.h"
 
 TASK(hacker_fairy, { cmplx pos; MoveParams exit_move; }) {
 	auto fairy = ecls_spawn_super_fairy(ARGS.pos, ITEMS(

@@ -9,7 +9,7 @@
 #pragma once
 #include "taisei.h"
 
-#include "boss.h"
+#include "entity.h"
 #include "stageutils.h"
 
 typedef struct Stage5DrawData {

@@ -9,12 +9,11 @@
 #include "draw.h"
 
 #include "config.h"
-#include "gfx/graphics.h"
-#include "random.h"
 #include "renderer/api.h"
 #include "stagedraw.h"
 #include "stageutils.h"
 #include "util/glm.h"
+#include "util/random.h"
 #include "video.h"
 
 static Stage2DrawData *stage2_draw_data;

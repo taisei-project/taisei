@@ -9,7 +9,6 @@
 #include "draw.h"
 
 #include "config.h"
-#include "gfx/graphics.h"
 #include "stagedraw.h"
 #include "stageutils.h"
 #include "util/glm.h"

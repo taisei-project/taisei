@@ -7,10 +7,10 @@
  */
 
 #include "background_anim.h"
+
 #include "draw.h"
 
-#include "stageutils.h"
-#include "common_tasks.h"
+#include "stages/common_imports.h"
 
 TASK(stage6_bg_fall_over) {
 	Camera3D *cam = &stage_3d_context.cam;

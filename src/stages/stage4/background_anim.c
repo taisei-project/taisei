@@ -7,10 +7,10 @@
  */
 
 #include "background_anim.h"
+
 #include "draw.h"
 
-#include "stageutils.h"
-#include "common_tasks.h"
+#include "stages/common_imports.h"
 
 TASK(update_stage_3d) {
 	for(;;) {

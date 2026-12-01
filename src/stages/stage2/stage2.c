@@ -11,12 +11,10 @@
 #include "background_anim.h"
 #include "draw.h"
 #include "hina.h"
-#include "i18n/i18n.h"
 #include "spells/spells.h"
-#include "stage.h"
 #include "timeline.h"   // IWYU pragma: keep
 
-#include "portrait.h"
+#include "stages/common_imports.h"
 
 struct stage2_spells_s stage2_spells = {
 	.boss = {

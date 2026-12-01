@@ -11,12 +11,10 @@
 #include "background_anim.h"
 #include "draw.h"
 #include "iku.h"
-#include "i18n/i18n.h"
 #include "spells/spells.h"
 #include "timeline.h"
 
-#include "common_tasks.h"
-#include "portrait.h"
+#include "stages/common_imports.h"
 
 struct stage5_spells_s stage5_spells = {
 	.mid = {

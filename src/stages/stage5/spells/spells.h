@@ -9,8 +9,9 @@
 #pragma once
 #include "taisei.h"
 
-#include "stages/common_imports.h"  // IWYU pragma: export
 #include "../iku.h"  // IWYU pragma: export
+
+#include "stages/common_imports.h"  // IWYU pragma: export
 
 DECLARE_EXTERN_TASK_WITH_INTERFACE(stage5_midboss_static_bomb, BossAttack);
 DECLARE_EXTERN_TASK_WITH_INTERFACE(stage5_spell_atmospheric_discharge, BossAttack);
