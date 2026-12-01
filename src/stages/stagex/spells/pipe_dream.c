@@ -7,7 +7,6 @@
  */
 
 #include "spells.h"
-#include "gamesession.h"
 
 TASK(animate_radii, { real *radius_inner; real *radius_outer; }) {
 	*ARGS.radius_inner = 100;

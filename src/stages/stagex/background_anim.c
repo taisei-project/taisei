@@ -7,22 +7,10 @@
  */
 
 #include "background_anim.h"   // IWYU pragma: keep
+
 #include "draw.h"
 
-#include "config.h"
-#include "dialog.h"
-#include "enemy.h"
-#include "gamesession.h"
-#include "item.h"
-#include "lasers/laser.h"
-#include "projectile.h"
-#include "random.h"
-#include "stage.h"
-#include "stageinfo.h"
-#include "video.h"
-#include "random.h"
-#include "stageutils.h"
-#include "util/glm.h"
+#include "stages/common_imports.h"
 
 TASK(update_camera, { StageXDrawData *draw_data; }) {
 	auto draw_data = ARGS.draw_data;
@@ -199,8 +187,6 @@ TASK(animate_light, { StageXDrawData *draw_data; }) {
 		draw_data->fog.t += rate;
 	}
 }
-
-#include "camcontrol.h"
 
 TASK(animate_bg, { StageXDrawData *draw_data; }) {
 	StageXDrawData *draw_data = ARGS.draw_data;

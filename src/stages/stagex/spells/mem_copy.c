@@ -7,8 +7,6 @@
  */
 
 #include "spells.h"
-#include "gamesession.h"
-#include "random.h"
 
 // TODO naming not ideal… CELLS vs CELL
 #define CELLS_W 3

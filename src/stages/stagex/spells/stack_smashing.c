@@ -6,26 +6,9 @@
  * Copyright (c) 2012-2024, Andrei Alexeyev <akari@taisei-project.org>.
  */
 
-#include "bitarray.h"
-#include "color.h"
-#include "common_tasks.h"
-#include "coroutine/taskdsl.h"
-#include "config.h"
-#include "dialog.h"
-#include "enemy.h"
-#include "gamesession.h"
-#include "item.h"
-#include "lasers/laser.h"
-#include "projectile.h"
-#include "random.h"
-#include "stage.h"
-#include "stageinfo.h"
-#include "video.h"
-#include "lasers/rules.h"
-#include "projectile.h"
-#include "random.h"
 #include "spells.h"
-#include <cglm/cglm.h>
+
+#include "lasers/rules.h"
 
 #define BEATS 86
 

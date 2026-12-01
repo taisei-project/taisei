@@ -7,26 +7,11 @@
  */
 
 #include "yumemi.h"
+
 #include "draw.h"
 #include "stagex.h"
 
-#include "audio/audio.h"
-#include "common_tasks.h"
-#include "config.h"
-#include "dialog.h"
-#include "enemy.h"
-#include "gamesession.h"
-#include "item.h"
-#include "lasers/laser.h"
-#include "projectile.h"
-#include "random.h"
-#include "stage.h"
-#include "stageinfo.h"
-#include "video.h"
-#include "renderer/api.h"
-#include "util/glm.h"
-#include "gfx/fbutil.h"
-#include "gfx/graphics.h"
+#include "stages/common_imports.h"
 
 #define BOMBSHIELD_RADIUS 128
 

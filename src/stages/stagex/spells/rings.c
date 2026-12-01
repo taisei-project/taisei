@@ -7,8 +7,6 @@
  */
 
 #include "spells.h"
-#include "gamesession.h"
-#include "random.h"
 
 #define BOSS_MAX_OFFSET 90
 
