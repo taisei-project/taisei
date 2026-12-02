@@ -137,3 +137,19 @@ void update_transition(void) {
 		}
 	}
 }
+
+bool drop_transition_callchain(CallChain cc) {
+	bool matched = false;
+
+	if(callchain_eq(cc, transition.cc)) {
+		transition.cc = NO_CALLCHAIN;
+		matched = true;
+	}
+
+	if(callchain_eq(cc, transition.queued.cc)) {
+		transition.queued.cc = NO_CALLCHAIN;
+		matched = true;
+	}
+
+	return matched;
+}

@@ -60,3 +60,7 @@ INLINE attr_nonnull(1) void run_call_chain(CallChain *cc, void *result) {
 	}
 }
 #endif
+
+INLINE bool callchain_eq(CallChain cc0, CallChain cc1) {
+	return cc0.callback == cc1.callback && cc0.ctx == cc1.ctx;
+}

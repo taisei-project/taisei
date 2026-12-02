@@ -376,6 +376,10 @@ void stage_gameover(void) {
 	StagePrivateState *state = STAGE.priv;
 	StageInstance *stage = state->stage;
 
+	if(stage->gameover == GAMEOVER_TRANSITIONING) {
+		return;
+	}
+
 	if(stage->info->type == STAGE_SPELL && config_get_int(CONFIG_SPELLSTAGE_AUTORESTART)) {
 		if(state->game->replay.input.replay) {
 			if(state->game->replay.input.replay != state->quicksave) {
@@ -881,7 +885,11 @@ static void stage_free(StagePrivateState *state) {
 
 static void stage_finalize(CallChainResult ccr) {
 	StagePrivateState *state = ccr.ctx;
-	state->stage->gameover = state->finish_gameover;
+
+	// If something overrode it, don't clobber
+	if(state->stage->gameover == GAMEOVER_TRANSITIONING) {
+		state->stage->gameover = state->finish_gameover;
+	}
 }
 
 static void stage_finish_internal(StagePrivateState *state, GameoverType gameover) {
@@ -1126,6 +1134,7 @@ static SceneAction stage_scene_logic(void *arg) {
 	fapproach_asymptotic_p(&stage->view_shake, 0, 0.05, 1e-2);
 
 	if(
+		stage->gameover == GAMEOVER_NONE &&
 		session->replay.input.replay == NULL &&
 		state->dynstage_generation != dynstage_get_generation()
 	) {
@@ -1155,7 +1164,7 @@ static SceneAction stage_scene_logic(void *arg) {
 		progress_register_hiscore(p, session->plr.mode, session->plr.points);
 	}
 
-	if(state->quickload_requested) {
+	if(state->quickload_requested && stage->gameover == GAMEOVER_NONE) {
 		log_info("Quickload initiated");
 		return SCENE_ACTION_STOP;
 	}
@@ -1459,6 +1468,13 @@ static void stage_scene_end(void *ctx) {
 	StageInfo *stginfo = stage->info;
 	CallChain cc = state->cc;
 	ResourceGroup *rg = state->rg;
+
+	// If gameover gets overwritten while GAMEOVER_TRANSITIONING, we may end up leaving
+	// the stage early, before the transition callback fires. Prevent it from blowing
+	// up on a dangling StagePrivateState pointer.
+	if(drop_transition_callchain(CALLCHAIN(stage_finalize, state))) {
+		log_debug("Stage ended mid transition; dropped stage_finalize() callback");
+	}
 
 	mem_free(state);
 	*stage = (StageInstance) {

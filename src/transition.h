@@ -44,3 +44,7 @@ extern Transition transition;
 void set_transition(TransitionRule rule, int dur1, int dur2, CallChain cc);
 void draw_transition(void);
 void update_transition(void);
+
+// Drop any pending callchains with the matching callback and context pointers
+// Must be called if the context dies before the transition finishes
+bool drop_transition_callchain(CallChain cc);
