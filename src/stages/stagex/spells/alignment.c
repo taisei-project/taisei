@@ -11,27 +11,37 @@
 #define GRID_W 32
 #define GRID_H (int)(((real)VIEWPORT_H/VIEWPORT_W) * (GRID_W + 0.5))
 
+TASK(laser_sfx, { BoxedLaser laser; }) {
+	TASK_BIND(ARGS.laser);
+	play_sfx_ex("laser1", 0, true);
+}
+
 static Laser *make_grid_laser(cmplx a, cmplx b) {
 	auto l = create_laserline_ab(a, b, 10, 140, 200, RGBA(1, 0.0, 0, 0));
 	play_sfx("boon");
-	INVOKE_TASK_DELAYED(120, common_play_sfx, "laser1");
+	INVOKE_TASK_DELAYED(120, laser_sfx, ENT_BOX(l));
 	l->width_exponent = 0;
 	return l;
 }
 
-TASK(grid_lasers_axis, { BoxedLaserArray *lasers; int count; cmplx a; cmplx b; }) {
+TASK(grid_lasers_axis, { BoxedLaserArray *lasers; int count; real ofs; cmplx a; cmplx b; }) {
 	for(int x = 0; x < ARGS.count; ++x) {
-		cmplx a = ARGS.a * (x + 0.5) / GRID_W;
+		cmplx a = ARGS.a * (x + ARGS.ofs) / ARGS.count;
 		cmplx b = a + ARGS.b;
 		ENT_ARRAY_ADD(ARGS.lasers, make_grid_laser(a, b));
-		// WAIT(1);
+		WAIT(1);
 	}
 }
 
-TASK(grid_lasers) {
+TASK(grid_lasers, { BoxedBoss boss; }) {
+	auto boss = TASK_BIND(ARGS.boss);
+	common_charge(120, &boss->pos, 0, RGBA(2, 1, 0.5, 0.5));
+
 	DECLARE_ENT_ARRAY(Laser, lasers, GRID_W + GRID_H);
-	INVOKE_SUBTASK(grid_lasers_axis, &lasers, GRID_W, VIEWPORT_W, I*VIEWPORT_H);
-	INVOKE_SUBTASK(grid_lasers_axis, &lasers, GRID_H, VIEWPORT_H*I, VIEWPORT_W);
+	INVOKE_SUBTASK(grid_lasers_axis, &lasers, GRID_W/2, 0.25, VIEWPORT_W, I*VIEWPORT_H);
+	INVOKE_SUBTASK_DELAYED(60, grid_lasers_axis, &lasers, GRID_W/2, 0.75, VIEWPORT_W, I*VIEWPORT_H);
+	INVOKE_SUBTASK(grid_lasers_axis, &lasers, GRID_H/2, 0.25, VIEWPORT_H*I, VIEWPORT_W);
+	INVOKE_SUBTASK_DELAYED(60, grid_lasers_axis, &lasers, GRID_H/2, 0.75, VIEWPORT_H*I, VIEWPORT_W);
 
 	for(;;YIELD) {
 		int alive = 0;
@@ -82,7 +92,16 @@ TASK(grid_lasers) {
 							v = re(d);
 						}
 
+						if(p->proto != pp_pointer) {
+							projectile_set_prototype(p, pp_pointer);
+							spawn_projectile_highlight_effect(p);
+							play_sfx("redirect");
+							p->color = RGB(0.2, 0.4, 2);
+						}
+
 						p->move.velocity = cabs(p->move.velocity) * cnormalize(v);
+						p->move.retention = 1;
+						p->move.acceleration = 0;
 						p->angle = carg(p->move.velocity);
 						p->flags |= PFLAG_MANUALANGLE;
 					}
@@ -107,37 +126,20 @@ TASK(spam, { BoxedBoss boss; }) {
 	real p = 0;
 
 	for(;;) {
-		PROJECTILE(
-			.pos = boss->pos + dir * 64 * sin(p),
-			.proto = pp_pointer,
-			.color = RGB(0.2, 0.4, 1),
-			.move = move_linear(dir * 1),
-		);
-		PROJECTILE(
-			.pos = boss->pos + dir * -64 * sin(p),
-			.proto = pp_pointer,
-			.color = RGB(0.2, 0.4, 1),
-			.move = move_linear(dir * -1),
-		);
+		for(int q = -1; q < 2; q += 2) for(int s = -1; s < 2; s += 2) {
+			PROJECTILE(
+				.pos = boss->pos + dir * s * 64 * sin(-p) + dir * q * s * 64*I,
+				.proto = pp_wave,
+				.color = RGB(1, 0.4, 0.2),
+				.move = move_asymptotic_simple(dir * s, 2),
+			);
+		}
 
 		dir *= r;
 		p += 0.14315;
 
 		WAIT(4);
 		play_sfx_loop("shot1_loop");
-	}
-
-	for(;;) {
-		RADIAL_LOOP(l, 128, rng_dir()) {
-			PROJECTILE(
-				.pos = boss->pos,
-				.proto = pp_plainball,
-				.color = RGB(0.2, 0.4, 1),
-				.move = move_accelerated(0, l.dir * 0.05),
-			);
-		}
-
-		WAIT(60);
 	}
 }
 
@@ -149,7 +151,7 @@ DEFINE_EXTERN_TASK(stagex_spell_alignment) {
 	INVOKE_SUBTASK_DELAYED(60, spam, ENT_BOX(boss));
 
 	for(;;) {
-		INVOKE_SUBTASK(grid_lasers);
+		INVOKE_SUBTASK(grid_lasers, ENT_BOX(boss));
 		WAIT(360);
 	}
 }
