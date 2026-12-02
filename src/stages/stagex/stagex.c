@@ -116,6 +116,14 @@ static void stagex_spellpractice_begin(void) {
 	boss_engage(STAGE.boss);
 }
 
+static void stagex_yumemi_begin(void) {
+	stagex_drawsys_init();
+	stagex_bg_init_practice_boss();
+	stage_start_bgm("stagex");
+
+	INVOKE_TASK(stagex_timeline_yumemi);
+}
+
 Boss *stagex_init_boss_attack(StageXBossAttackTaskArgs *args) {
 	if(!args->corruption) {
 		args->corruption = stagex_corruption_create();
@@ -159,5 +167,10 @@ StageProcs stagex_procs = {
 
 StageProcs stagex_spell_procs = {
 	.begin = stagex_spellpractice_begin,
+	.preload = stagex_preload,
+};
+
+StageProcs stagex_yumemi_procs = {
+	.begin = stagex_yumemi_begin,
 	.preload = stagex_preload,
 };
