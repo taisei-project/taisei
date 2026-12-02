@@ -17,7 +17,7 @@ typedef struct StagesExports {
 	struct {
 		StageProcs *procs;
 		AttackInfo *spells;
-	} stage1, stage2, stage3, stage4, stage5, stage6, stagex;
+	} stage1, stage2, stage3, stage4, stage5, stage6, stagex, stagex_boss;
 
 #ifdef TAISEI_BUILDCONF_TESTING_STAGES
 	struct {

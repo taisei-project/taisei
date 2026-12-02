@@ -1647,3 +1647,16 @@ DEFINE_EXTERN_TASK(stagex_timeline) {
 	WAIT(5);
 	stage_finish(GAMEOVER_SCORESCREEN);
 }
+
+DEFINE_EXTERN_TASK(stagex_timeline_yumemi) {
+	INVOKE_TASK(spawn_boss);
+	while(!STAGE.boss) YIELD;
+	WAIT_EVENT_OR_DIE(&STAGE.boss->events.defeated);
+
+	WAIT(240);
+	stagex_dialog_post_boss();
+	WAIT_EVENT_OR_DIE(&STAGE.dialog->events.fadeout_began);
+
+	WAIT(5);
+	stage_finish(GAMEOVER_SCORESCREEN);
+}
