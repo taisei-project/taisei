@@ -12,3 +12,4 @@
 #include "coroutine/taskdsl.h"
 
 DECLARE_EXTERN_TASK(stagex_timeline);
+DECLARE_EXTERN_TASK(stagex_timeline_yumemi);

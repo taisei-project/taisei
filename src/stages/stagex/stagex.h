@@ -41,6 +41,7 @@ extern struct stagex_spells_s {
 
 extern StageProcs stagex_procs;
 extern StageProcs stagex_spell_procs;
+extern StageProcs stagex_yumemi_procs;
 
 Boss *stagex_spawn_yumemi(cmplx pos);
 void stagex_draw_yumemi_portrait_overlay(SpriteParams *sp, StageInstance *stage);
