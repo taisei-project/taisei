@@ -33,9 +33,9 @@ TASK(grid_lasers) {
 	INVOKE_SUBTASK(grid_lasers_axis, &lasers, GRID_W, VIEWPORT_W, I*VIEWPORT_H);
 	INVOKE_SUBTASK(grid_lasers_axis, &lasers, GRID_H, VIEWPORT_H*I, VIEWPORT_W);
 
-	int alive = 0;
-
 	for(;;YIELD) {
+		int alive = 0;
+
 		ENT_ARRAY_FOREACH(&lasers, Laser *l, {
 			++alive;
 
