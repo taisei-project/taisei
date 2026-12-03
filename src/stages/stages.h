@@ -10,12 +10,14 @@
 #include "taisei.h"
 
 #include "stageinfo.h"
+#include "gamesession.h"
+#include "renderer/api.h"
 
 typedef struct StagesExports {
 	struct {
 		StageProcs *procs;
 		AttackInfo *spells;
-	} stage1, stage2, stage3, stage4, stage5, stage6, stagex;
+	} stage1, stage2, stage3, stage4, stage5, stage6, stagex, stagex_boss;
 
 #ifdef TAISEI_BUILDCONF_TESTING_STAGES
 	struct {
@@ -23,6 +25,9 @@ typedef struct StagesExports {
 		AttackInfo *benchmark_spell;
 	} testing;
 #endif
+
+	// FIXME: exposing it like that feels kind of silly…
+	void (*stagex_draw_boss_portrait_overlay)(SpriteParams *sp, StageInstance *stage);
 } StagesExports;
 
 #ifdef TAISEI_BUILDCONF_DYNSTAGE
