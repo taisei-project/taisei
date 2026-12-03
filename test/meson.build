@@ -12,12 +12,16 @@ test_incdir = include_directories('.')
 subdir('renderer')
 subdir('i18n')
 
-tests = [
-    { 'name' : 'zip_io',
-      'deps' : [taisei_vfs_dep],
-      'depends' : zip_targets,
-      'args' : resources_build_dir },
-]
+tests = []
+
+if package_data
+    tests += {
+        'name' : 'zip_io',
+        'deps' : [taisei_vfs_dep],
+        'depends' : zip_targets,
+        'args' : resources_build_dir,
+    }
+endif
 
 if shader_transpiler_enabled
     tests += {
