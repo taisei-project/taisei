@@ -23,7 +23,6 @@ if shader_transpiler_enabled
     tests += {
         'name' : 'shader_transpiler',
         'deps' : [taisei_shaderlib_dep, taisei_vfs_dep],
-        'timeout' : 60,
     }
 endif
 
