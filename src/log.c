@@ -56,6 +56,7 @@ static struct {
 		SDL_Condition *cond;
 		LIST_ANCHOR(QueuedLogEntry) queue;
 		int shutdown;
+		bool busy;
 	} queue;
 
 	DYNAMIC_ARRAY(LogFilterEntry) filters;
@@ -389,14 +390,19 @@ static void *log_queue_thread(void *a) {
 	SDL_LockMutex(mtx);
 
 	for(;;) {
-		SDL_WaitCondition(cond, mtx);
+		while(!logging.queue.queue.first && !logging.queue.shutdown) {
+			SDL_WaitCondition(cond, mtx);
+		}
+
 		QueuedLogEntry *qle;
 
 		while((qle = alist_pop(&logging.queue.queue)) && logging.queue.shutdown < 2) {
+			logging.queue.busy = true;
 			SDL_UnlockMutex(mtx);
 			log_dispatch(&qle->e, &buf);
 			mem_free(qle);
 			SDL_LockMutex(mtx);
+			logging.queue.busy = false;
 		}
 
 		SDL_BroadcastCondition(cond);
@@ -481,7 +487,7 @@ void log_shutdown(void) {
 void log_sync(bool flush) {
 	SDL_LockMutex(logging.queue.mutex);
 
-	while(logging.queue.queue.first) {
+	while(logging.queue.queue.first || logging.queue.busy) {
 		SDL_WaitCondition(logging.queue.cond, logging.queue.mutex);
 	}
 
