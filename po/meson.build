@@ -41,7 +41,6 @@ l10n_mo_targets = i18n.gettext(meson.project_name(),
 )[0]
 
 potfiles = files('POTFILES')
-fs = import('fs')
 
 format_strings_scan_src = []
 foreach f : fs.read(potfiles).strip().split('\n')

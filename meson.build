@@ -73,6 +73,7 @@ is_debug_build = get_option('debug')
 is_developer_build = (get_option('developer') == 'auto' ? is_debug_build : get_option('developer') == 'true')
 
 cc = meson.get_compiler('c')
+fs = import('fs')
 python = import('python').find_installation()
 
 subdir('scripts')
@@ -245,7 +246,6 @@ dep_koishi      = subproject('koishi').get_variable('koishi_dep')
 
 sub_glad = subproject('glad')
 dep_glad_gl = sub_glad.get_variable('glad_gl_dep')
-dep_glad_egl = sub_glad.get_variable('glad_egl_dep')
 
 package_data = (get_option('package_data')
     .disable_if(host_machine.system() == 'emscripten')
@@ -445,17 +445,14 @@ prefer_relocatable = (
     host_machine.system() in (prefer_relpath_systems + force_relpath_systems) or
     opt_install_macos_bundle.allowed())
 
-opt_install_relocatable = get_option('install_relocatable')
-opt_install_relocatable = opt_install_relocatable.disable_auto_if(
-    not prefer_relocatable)
+opt_install_relocatable = (get_option('install_relocatable')
+    .enable_if(host_machine.system() in force_relpath_systems,
+        error_message : 'install_relocatable can\'t be disabled on this platform')
+    .disable_auto_if(not prefer_relocatable))
 
 opt_install_macos_bundle = opt_install_macos_bundle.require(
     opt_install_relocatable.allowed(),
     error_message : 'install_relocatable is required')
-
-if host_machine.system() in force_relpath_systems and opt_install_relocatable.disabled()
-    error('install_relocatable must be enabled on this platform')
-endif
 
 is_relocatable_install = opt_install_relocatable.allowed()
 macos_app_bundle = opt_install_macos_bundle.allowed()
@@ -542,14 +539,8 @@ if angle_enabled
     angle_libgles = get_option('angle_libgles')
     angle_libegl = get_option('angle_libegl')
 
-    libgles_filename = angle_libgles.split('/')[-1]
-    libegl_filename = angle_libegl.split('/')[-1]
-
-    if build_machine.system() == 'windows'
-        # Windows is terrible and has TWO valid path separators
-        libgles_filename = angle_libgles.split('\\')[-1]
-        libegl_filename = angle_libegl.split('\\')[-1]
-    endif
+    libgles_filename = fs.name(angle_libgles)
+    libegl_filename = fs.name(angle_libegl)
 
     # Where to install the libs (prefix-relative)
     # Also used in doc/meson.build to install the license
@@ -625,37 +616,9 @@ use_testing_stages = is_developer_build
 config.set('TAISEI_BUILDCONF_DYNSTAGE', stages_live_reload)
 config.set('TAISEI_BUILDCONF_TESTING_STAGES', use_testing_stages)
 
-# Stolen from Sway
 # Compute the relative path used by compiler invocations.
-source_root = meson.current_source_dir()
-build_root = meson.project_build_root()
-if build_machine.system() == 'windows'
-    source_root = source_root.replace('\\', '/')
-    build_root = build_root.replace('\\', '/')
-endif
-source_root = source_root.split('/')
-build_root = build_root.split('/')
-
-relative_dir_parts = []
-i = 0
-in_prefix = true
-foreach p : build_root
-    if i >= source_root.length() or not in_prefix or p != source_root[i]
-        in_prefix = false
-        relative_dir_parts += '..'
-    endif
-    i += 1
-endforeach
-i = 0
-in_prefix = true
-foreach p : source_root
-    if i >= build_root.length() or not in_prefix or build_root[i] != p
-        in_prefix = false
-        relative_dir_parts += p
-    endif
-    i += 1
-endforeach
-relative_dir = join_paths(relative_dir_parts) + '/src/'
+relative_dir = fs.relative_to(meson.current_source_dir(), meson.project_build_root())
+relative_dir = relative_dir.replace('\\', '/') + '/src/'
 
 # Strip relative path prefixes from the code if possible, otherwise hide them.
 if cc.has_argument('-fmacro-prefix-map=/prefix/to/hide=')

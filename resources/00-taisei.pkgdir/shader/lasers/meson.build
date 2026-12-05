@@ -52,7 +52,6 @@ if validate_glsl
                 ],
                 install : false,
                 build_by_default : true,
-                depfile : f'@fname@.d',
             )
 
             essl_targets += essl

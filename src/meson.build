@@ -597,29 +597,24 @@ if host_machine.system() == 'emscripten'
         em_link_outputs += ['@0@.@1@'.format(taisei_basename, suffix)]
     endforeach
 
-    meson_link_whole_is_broken = meson.version().version_compare('>1.1.0')
-
-    if meson_link_whole_is_broken
-        warning('Installing private static library to work around a Meson bug: https://github.com/mesonbuild/meson/issues/12638')
-    endif
-
+    # The only way to bundle transitive deps into a link_whole static library
+    # is to install it (https://github.com/mesonbuild/meson/issues/12638),
+    # so do that and remove it later with an install script.
     libtaisei = static_library(taisei_basename, taisei_src, taisei_main_src,
         dependencies : [taisei_deps_linkwhole, taisei_deps, taisei_libs_deps],
         c_args : [em_common_args, taisei_c_args],
-        install : meson_link_whole_is_broken,
+        install : true,
         install_dir : '.',
         install_tag : 'trash',
-        # Explicitly give it a predictable name, in case we have to remove it via install script
+        # Give it a predictable name for the removal script
         name_prefix : 'lib',
         name_suffix : 'a',
     )
 
-    if meson_link_whole_is_broken
-        meson.add_install_script(
-            post_install_remove_command, 'lib' + libtaisei.name() + '.a',
-            install_tag : 'trash',
-        )
-    endif
+    meson.add_install_script(
+        post_install_remove_command, 'lib' + libtaisei.name() + '.a',
+        install_tag : 'trash',
+    )
 
     taisei = static_library(taisei_basename + '-full',
         link_whole : libtaisei,

@@ -13,7 +13,7 @@ indent_style = tab
 indent_style = space
 indent_size = 4
 
-[{meson.build,meson_options.txt}]
+[{meson.build,meson.options}]
 indent_style = space
 indent_size = 4
 

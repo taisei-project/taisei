@@ -6,7 +6,6 @@ r_sdlgpu_src = files(
     'index_buffer.c',
     'pipeline_cache.c',
     'sdlgpu.c',
-    'sdlgpu.c',
     'shader_object.c',
     'shader_program.c',
     'texture.c',

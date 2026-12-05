@@ -75,7 +75,7 @@ angle_enabled = get_option('install_angle')
 if package_system_name == 'windows'
     nsis_script = find_program(files('win-gen-nsis.py'))
     nsis_filename = 'Taisei-@0@-setup-@1@.exe'.format(dist_version_string, host_machine.cpu_family())
-    nsis_outpath = join_paths(meson.build_root(), nsis_filename)
+    nsis_outpath = join_paths(meson.project_build_root(), nsis_filename)
 
     nsis_defs = [
         '-DOUTPUT=@0@'.format(nsis_outpath),
@@ -98,7 +98,7 @@ if package_system_name == 'windows'
         common_taiseilib_args,
         common_taiseilib_defs,
         nsis_defs,
-        meson.build_root(),
+        meson.project_build_root(),
         files('taisei.nsi.in')
     ]
 endif

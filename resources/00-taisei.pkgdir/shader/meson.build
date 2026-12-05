@@ -159,17 +159,14 @@ spvc_vert_args = [
     '--stage', 'vert',
 ]
 
-transpile_glsl = (host_machine.system() in ['emscripten', 'nx'])
-opt_validate_glsl = get_option('validate_glsl')
-
-if opt_validate_glsl.disabled() and transpile_glsl
-    error('GLSL validation can\'t be disabled on this platform')
-endif
+transpile_glsl = host_machine.system() in ['emscripten', 'nx']
+opt_validate_glsl = get_option('validate_glsl').enable_if(
+    transpile_glsl,
+    error_message : 'validate_glsl is required on this platform')
 
 force_vendored_shader_tools = get_option('force_vendored_shader_tools')
 force_validate_glsl = (
     opt_validate_glsl.enabled() or
-    transpile_glsl or
     (force_vendored_shader_tools and opt_validate_glsl.allowed())
 )
 
@@ -277,7 +274,6 @@ if validate_glsl
                 ],
                 install : false,
                 build_by_default : true,
-                depfile : f'@fname@.d',
             )
 
             essl_targets += essl
