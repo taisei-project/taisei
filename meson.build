@@ -6,7 +6,7 @@ project('taisei', 'c',
         files('scripts/version.py'),
         '--rootdir', meson.project_source_root(),
     ], check : true).stdout().strip(),
-    meson_version : '>=1.8.0',
+    meson_version : '>=1.10.0',
     default_options : [
         'c_std=gnu11',
 
