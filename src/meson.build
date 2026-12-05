@@ -108,6 +108,7 @@ base_deps = [
 libtaisei_base = build_target('taisei-base', base_src,
     target_type : internal_lib_type,
     dependencies : [taisei_common_dep, base_deps],
+    c_pch : 'pch/taisei_base.pch.h',
     install : false,
 )
 
@@ -130,6 +131,7 @@ subdir('iostream')
 libtaisei_iostream = build_target('taisei-iostream', iostream_src,
     target_type : internal_lib_type,
     dependencies : iostream_deps,
+    c_pch : 'pch/taisei_iostream.pch.h',
     install : false,
 )
 
@@ -152,6 +154,7 @@ subdir('vfs')
 libtaisei_vfs = build_target('taisei-vfs', vfs_src,
     target_type : internal_lib_type,
     dependencies : vfs_deps,
+    c_pch : 'pch/taisei_vfs.pch.h',
     install : false,
 )
 
@@ -174,6 +177,7 @@ subdir('shaderlib')
 libtaisei_shaderlib = build_target('taisei-shaderlib', shaderlib_src,
     target_type : internal_lib_type,
     dependencies : shaderlib_deps,
+    c_pch : 'pch/taisei_shaderlib.pch.h',
     install : false,
 )
 
@@ -196,6 +200,7 @@ subdir('pixmap')
 libtaisei_pixmap = build_target('taisei-pixmap', pixmap_src,
     target_type : internal_lib_type,
     dependencies : pixmap_deps,
+    c_pch : 'pch/taisei_pixmap.pch.h',
     install : false,
 )
 
@@ -270,6 +275,7 @@ taisei_engine_src += [
 libtaisei_engine = build_target('taisei-engine', taisei_engine_src, version_deps,
     target_type : internal_lib_type,
     dependencies : taisei_engine_deps,
+    c_pch : 'pch/taisei_engine.pch.h',
     install : false,
 )
 
@@ -390,6 +396,7 @@ if stages_live_reload
     taisei_stages = shared_module('taisei-stages', stages_src,
         dependencies : [taisei_deps_linkwhole, taisei_stages_deps],
         c_args : taisei_c_args,
+        c_pch : 'pch/taisei_stages.pch.h',
         build_by_default : true,
         gnu_symbol_visibility : 'hidden',
         override_options : libstages_opts,
@@ -616,6 +623,7 @@ if host_machine.system() == 'emscripten'
     libtaisei = static_library(taisei_basename, taisei_src, taisei_main_src,
         dependencies : [taisei_deps_linkwhole, taisei_deps, taisei_libs_deps],
         c_args : [em_common_args, taisei_c_args],
+        c_pch : 'pch/taisei.pch.h',
         install : true,
         install_dir : '.',
         install_tag : 'trash',
@@ -659,6 +667,7 @@ elif host_machine.system() == 'nx'
     taisei_elf = executable(taisei_elf_name, taisei_src, taisei_main_src,
         dependencies : [taisei_deps_linkwhole, taisei_deps, taisei_libs_deps],
         c_args : taisei_c_args,
+        c_pch : 'pch/taisei.pch.h',
         link_args : taisei_link_args,
         install : is_debug_build,
         install_dir : bindir,
@@ -702,6 +711,7 @@ else
     libtaisei = static_library(taisei_basename, taisei_src,
         dependencies : [taisei_deps, taisei_libs_deps],
         c_args : taisei_c_args,
+        c_pch : 'pch/taisei.pch.h',
         install : false,
     )
 
