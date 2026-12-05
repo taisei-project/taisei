@@ -397,9 +397,22 @@ if stages_live_reload
 
     taisei_deps += cc.find_library('dl', required : false)
 
-    taisei_stages_compile_command = [
-        find_program('meson'), 'compile', '-C', meson.project_build_root(), '-v', taisei_stages.name(),
-    ]
+    # Try to call ninja directly; `meson compile` adds a significant start delay
+
+    build_root = meson.project_build_root()
+    is_ninja = meson.backend() == 'ninja'
+    ninja_prog = is_ninja ? find_program('ninja', 'ninja-build', 'samu', required : false) : disabler()
+
+    if ninja_prog.found()
+        taisei_stages_compile_command = [
+            ninja_prog, '-C', build_root, '-v',
+            fs.relative_to(taisei_stages.full_path(), build_root),
+        ]
+    else
+        taisei_stages_compile_command = [
+            find_program('meson'), 'compile', '-C', build_root, '-v', taisei_stages.name(),
+        ]
+    endif
 
     r = run_command(format_array_command, taisei_stages_compile_command, check : true)
 
