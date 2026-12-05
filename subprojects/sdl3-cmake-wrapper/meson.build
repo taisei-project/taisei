@@ -40,3 +40,44 @@ endif
 
 sdl3_subproject = cmake.subproject('sdl3', options : sdl3_options)
 sdl3_dep = sdl3_subproject.dependency('SDL3-static')
+
+if host_machine.system() == 'darwin'
+    # Workaround for https://github.com/mesonbuild/meson/issues/12622
+    # Taken from SDL's CMake output
+    frameworks = [
+        'AudioToolbox',
+        'AVFoundation',
+        'Carbon',
+        'Cocoa',
+        'CoreAudio',
+        'CoreMedia',
+        'CoreVideo',
+        'ForceFeedback',
+        'Foundation',
+        'GameController',
+        'IOKit',
+        'Metal',
+        'QuartzCore',
+    ]
+
+    weak_frameworks = [
+        'CoreHaptics',
+        'UniformTypeIdentifiers',
+    ]
+
+    sdl3_link_args = []
+
+    foreach f : frameworks
+        sdl3_link_args += ['-framework', f]
+    endforeach
+
+    foreach f : weak_frameworks
+        sdl3_link_args += ['-Wl,-weak_framework,' + f]
+    endforeach
+
+    sdl3_dep = declare_dependency(
+        dependencies : sdl3_dep,
+        link_args : sdl3_link_args,
+        version : sdl3_dep.version(),
+    )
+endif
