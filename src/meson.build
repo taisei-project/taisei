@@ -387,7 +387,7 @@ if stages_live_reload
         taisei_stages_deps += dep.partial_dependency(compile_args : true, includes : true)
     endforeach
 
-    taisei_stages = shared_module('taisei-stages', stages_src, version_deps,
+    taisei_stages = shared_module('taisei-stages', stages_src,
         dependencies : [taisei_deps_linkwhole, taisei_stages_deps],
         c_args : taisei_c_args,
         build_by_default : true,
