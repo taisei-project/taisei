@@ -42,7 +42,7 @@ on:
 
 env:
   REF: ${{ github.event.inputs.custom-ref || github.ref || 'master' }}
-  MESON_VERSION: '1.8.0'
+  MESON_VERSION: '1.12.1'
   EM_VERSION: '7.0.0'
   PYTHON_VERSION: '3.14'
   EM_CACHE_FOLDER: 'emsdk'
