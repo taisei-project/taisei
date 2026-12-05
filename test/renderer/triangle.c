@@ -2,8 +2,6 @@
 #include "taisei.h"
 
 #include "test_renderer.h"
-#include "resource/model.h"
-#include "taisei_app.h"
 #include "util.h"
 
 typedef struct Vertex2D {

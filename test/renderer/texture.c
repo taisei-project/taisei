@@ -4,7 +4,6 @@
 #include "test_renderer.h"
 #include "framerate.h"
 #include "hirestime.h"
-#include "taisei_app.h"
 #include "util.h"
 
 typedef struct Vertex2D {
