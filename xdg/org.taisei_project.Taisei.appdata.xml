@@ -7,7 +7,7 @@
 	<name>Taisei Project</name>
 	<summary>Bullet hell shoot 'em up game set in the Tōhō universe</summary>
 	<description>
-		<p>Taisei (泰西, lit. Occident) is a free and open-source fangame of the Tōhō series.</p>
+		<p>Taisei (泰西, lit. Occident) is a free and open-source fangame of the Tōhō series, also written as Touhou or Toho.</p>
 		<p>Basically, it is a shoot ’em up game with lots of bullets (the genre is literally called bullet hell). It doesn’t aim to rebuild a particular installment of the Tōhō games, but is rather an original game set in the world of Tōhō. Enjoy dodging through 6 stages full of new bullet patterns on four difficulty levels!</p>
 	</description>
 	<developer_name>Taisei Project Team</developer_name>
@@ -16,6 +16,7 @@
 		<keyword>danmaku</keyword>
 		<keyword>game</keyword>
 		<keyword>shmup</keyword>
+		<keyword>toho</keyword>
 		<keyword>touhou</keyword>
 	</keywords>
 	<provides>
