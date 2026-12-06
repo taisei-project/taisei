@@ -18,6 +18,11 @@
 
 #include <SDL3/SDL_gpu.h>
 
+#ifndef SDL_GPU_SHADERFORMAT_WGSL
+	// Since SDL 3.6.0
+	#define SDL_GPU_SHADERFORMAT_WGSL     (1u << 6)
+#endif
+
 typedef uint16_t sdlgpu_id_t;
 
 typedef enum CommandBufferID {

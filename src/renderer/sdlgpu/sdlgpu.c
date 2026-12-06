@@ -507,6 +507,10 @@ static bool sdlgpu_init(RendererBackend *backend, const RendererInitParams *para
 		shader_formats |= SDL_GPU_SHADERFORMAT_DXBC;
 	}
 
+	if(wgsl_supported()) {
+		shader_formats |= SDL_GPU_SHADERFORMAT_WGSL;
+	}
+
 	// HACK: ask Mesa nicely to not inject extra input lag.
 	// Must be done before the device is created, and must use SDL_setenv_unsafe to affect
 	// the real environment table, not just SDL's copy.

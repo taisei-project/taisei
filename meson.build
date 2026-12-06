@@ -23,6 +23,7 @@ project('taisei', 'c',
         'opusfile:default_library=static',
         'shaderc:default_library=static',
         'SPIRV-Cross:default_library=static',
+        'taint:default_library=static',
         'vorbis:default_library=static',
         'zlib:default_library=static',
 
