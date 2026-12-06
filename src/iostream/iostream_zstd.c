@@ -881,14 +881,17 @@ static int64_t zstd_reader_seek_cached(ZstdData *zdata, int64_t target_pos) {
 		 * seamlessly once the cache drain window is exhausted.
 		 */
 		uint32_t next_idx = frame_idx + 1;
-		if(next_idx < st->num_entries) {
-			int64_t seek_status = zstd_reader_seek_source(zdata,
-				st->entries[next_idx].comp_offset, SDL_IO_SEEK_SET,
-				st->entries[next_idx].decomp_offset);
+		int64_t seekpos;
 
-			if(UNLIKELY(seek_status < 0)) {
-				return -1;
-			}
+		if(next_idx < st->num_entries) {
+			auto next = st->entries + next_idx;
+			seekpos = zstd_reader_seek_source(zdata, next->comp_offset, SDL_IO_SEEK_SET, next->decomp_offset);
+		} else { // last frame
+			seekpos = zstd_reader_seek_source(zdata, 0, SDL_IO_SEEK_END, target_pos);
+		}
+
+		if(UNLIKELY(seekpos < 0)) {
+			return -1;
 		}
 
 		SPAM("%s: Frame cache hit: frame %u", iostream_get_name(zdata->iostream), frame_idx);
