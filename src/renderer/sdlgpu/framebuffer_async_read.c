@@ -186,7 +186,7 @@ void sdlgpu_framebuffer_read_async(
 	if(rq->transfer.buffer_size < required_buffer_size) {
 		SDL_ReleaseGPUTransferBuffer(sdlgpu.device, rq->transfer.buffer);
 		rq->transfer.buffer = SDL_CreateGPUTransferBuffer(sdlgpu.device, &(SDL_GPUTransferBufferCreateInfo) {
-			.size = required_buffer_size,
+			.size = max(MIN_TFBUF_SIZE, required_buffer_size),
 			.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD,
 		});
 

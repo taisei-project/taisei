@@ -648,7 +648,7 @@ void sdlgpu_texture_fill_region(Texture *tex, uint mipmap, uint layer, uint x, u
 	// TODO persistent transfer buffer for streamed textures
 	SDL_GPUTransferBuffer *tbuf = SDL_CreateGPUTransferBuffer(sdlgpu.device, &(SDL_GPUTransferBufferCreateInfo) {
 		.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-		.size = image->data_size,
+		.size = max(MIN_TFBUF_SIZE, image->data_size),
 	});
 
 	if(UNLIKELY(!tbuf)) {

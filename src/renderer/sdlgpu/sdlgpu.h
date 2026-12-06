@@ -23,6 +23,10 @@
 	#define SDL_GPU_SHADERFORMAT_WGSL     (1u << 6)
 #endif
 
+// Workaround for SDL 3.4.22 regression
+// https://github.com/libsdl-org/SDL/issues/16901
+#define MIN_TFBUF_SIZE 4
+
 typedef uint16_t sdlgpu_id_t;
 
 typedef enum CommandBufferID {

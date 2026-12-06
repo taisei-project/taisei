@@ -72,7 +72,7 @@ static bool sdlgpu_buffer_resize_gpubuf(CommonBuffer *cbuf) {
 
 	cbuf->transferbuf = SDL_CreateGPUTransferBuffer(sdlgpu.device, &(SDL_GPUTransferBufferCreateInfo) {
 		.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-		.size = cbuf->cachedbuf.size,
+		.size = max(MIN_TFBUF_SIZE, cbuf->cachedbuf.size),
 	});
 
 	if(UNLIKELY(!cbuf->transferbuf)) {
