@@ -359,6 +359,17 @@ static void cotask_entry_setup(CoTask *task, CoTaskData *data, CoTaskInitData *i
 	COEVENT_INIT_ARRAY(data->events);
 }
 
+static void cotask_entry_finalize(CoTask *task, CoTaskData *data) {
+	TASK_DEBUG("Task %s about to die naturally", task->debug_label);
+	coevent_signal(&data->events.finished);
+	cotask_finalize(task);
+}
+
+// NOTE: The no_sanitize_address attribute is needed to ignore a use-after-return that
+// happens by design. Hosted entities live inside CoTaskData, so an unbox of a stale
+// reference to a hosted entity may dereference a pointer to a dead task's stack. The
+// stack pooling makes this work, but ASan rightfully complains.
+__attribute__((no_sanitize_address))
 void *cotask_entry(void *varg) {
 	CoTaskData data = {};
 	CoTaskInitData *init_data = varg;
@@ -368,10 +379,7 @@ void *cotask_entry(void *varg) {
 	varg = init_data->func(init_data->func_arg, init_data->func_arg_size);
 	// init_data is now invalid
 
-	TASK_DEBUG("Task %s about to die naturally", task->debug_label);
-	coevent_signal(&data.events.finished);
-	cotask_finalize(task);
-
+	cotask_entry_finalize(task, &data);
 	return varg;
 }
 
