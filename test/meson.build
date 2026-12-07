@@ -27,6 +27,7 @@ if shader_transpiler_enabled
     tests += {
         'name' : 'shader_transpiler',
         'deps' : [taisei_shaderlib_dep, taisei_vfs_dep],
+        'env' : {'TAISEI_RES_PATH' : resources_dir},
     }
 endif
 
@@ -40,6 +41,7 @@ foreach tdict : tests
         ),
         depends : tdict.get('depends', []),
         args :  tdict.get('args', []),
+        env : tdict.get('env', {}),
         timeout : tdict.get('timeout', 30),
     )
 endforeach
