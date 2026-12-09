@@ -33,6 +33,8 @@ typedef struct AsyncReadbackSystem {
 		uint width;
 		uint height;
 	} rgbcvt;
+	uint32_t read_idx;
+	uint32_t write_idx;
 } AsyncReadbackSystem;
 
 static AsyncReadbackSystem *sys;
@@ -45,27 +47,7 @@ static void init_readback_system(void) {
 	}
 }
 
-static void sync_read_requests(bool all) {
-	SDL_GPUFence *fences[ARRAY_SIZE(sys->fences)];
-	uint num_fences = 0;
-
-	for(uint i = 0; i < ARRAY_SIZE(fences); ++i) {
-		if(sys->fences[i]) {
-			fences[num_fences++] = sys->fences[i];
-		}
-	}
-
-	if(num_fences == 0) {
-		return;
-	}
-
-	bool ok = SDL_WaitForGPUFences(sdlgpu.device, all, fences, num_fences);
-	if(UNLIKELY(!ok)) {
-		log_sdl_error(LOG_ERROR, "SDL_WaitForGPUFences");
-	}
-}
-
-static bool ping_read_request(FramebufferReadRequest *rq) {
+static bool ping_read_request(FramebufferReadRequest *rq, bool sync) {
 	SDL_GPUFence *fence = RQ_FENCE(rq);
 
 	if(!fence) {
@@ -73,7 +55,17 @@ static bool ping_read_request(FramebufferReadRequest *rq) {
 	}
 
 	if(!SDL_QueryGPUFence(sdlgpu.device, fence)) {
-		return false;
+		if(!sync) {
+			return false;
+		}
+
+		bool ok = SDL_WaitForGPUFences(sdlgpu.device, true, &fence, 1);
+
+		if(UNLIKELY(!ok)) {
+			log_sdl_error(LOG_ERROR, "SDL_WaitForGPUFences");
+			rq->callback(NULL, rq->userdata);
+			goto cleanup;
+		}
 	}
 
 	auto data_size = pixmap_data_size(rq->transfer.format, rq->transfer.width, rq->transfer.height);
@@ -93,22 +85,22 @@ static bool ping_read_request(FramebufferReadRequest *rq) {
 		SDL_UnmapGPUTransferBuffer(sdlgpu.device, rq->transfer.buffer);
 	}
 
+cleanup:
 	RQ_FENCE(rq) = NULL;
 	SDL_ReleaseGPUFence(sdlgpu.device, fence);
+	++sys->read_idx;
 
 	return true;
 }
 
-static FramebufferReadRequest *acquire_request(void) {
-	for(int i = 0; i < ARRAY_SIZE(sys->requests); ++i) {
-		auto rq = sys->requests + i;
-		if(ping_read_request(rq)) {
-			assert(!RQ_FENCE(rq));
-			return rq;
-		}
-	}
+#define assert_indices_consistent() \
+	assert(sys->write_idx >= sys->read_idx && sys->write_idx - sys->read_idx <= countof(sys->requests))
 
-	return false;
+static FramebufferReadRequest *acquire_request(void) {
+	auto rq = sys->requests + (sys->write_idx % countof(sys->requests));
+	ping_read_request(rq, true);
+	assert(!RQ_FENCE(rq));
+	return rq;
 }
 
 void sdlgpu_framebuffer_read_async(
@@ -160,12 +152,7 @@ void sdlgpu_framebuffer_read_async(
 
 	init_readback_system();
 
-	auto rq = acquire_request();
-	if(!rq) {
-		log_warn("Queue is full, forcing synchronization");
-		sync_read_requests(false);
-		rq = NOT_NULL(acquire_request());
-	}
+	auto rq = NOT_NULL(acquire_request());
 
 	rq->transfer.width = region.w;
 	rq->transfer.height = region.h;
@@ -288,6 +275,19 @@ void sdlgpu_framebuffer_read_async(
 		callback(NULL, userdata);
 		return;
 	}
+
+	++sys->write_idx;
+	assert_indices_consistent();
+}
+
+static void sdlgpu_framebuffer_process_read_requests_internal(bool sync) {
+	assert_indices_consistent();
+
+	for(uint32_t i = sys->read_idx; i < sys->write_idx; ++i) {
+		if(!ping_read_request(sys->requests + (i % countof(sys->requests)), sync)) {
+			break;
+		}
+	}
 }
 
 void sdlgpu_framebuffer_process_read_requests(void) {
@@ -295,10 +295,7 @@ void sdlgpu_framebuffer_process_read_requests(void) {
 		return;
 	}
 
-	for(int i = 0; i < ARRAY_SIZE(sys->requests); ++i) {
-		auto rq = sys->requests + i;
-		ping_read_request(rq);
-	}
+	sdlgpu_framebuffer_process_read_requests_internal(false);
 }
 
 void sdlgpu_framebuffer_finalize_read_requests(void) {
@@ -306,11 +303,11 @@ void sdlgpu_framebuffer_finalize_read_requests(void) {
 		return;
 	}
 
-	sync_read_requests(true);
+	sdlgpu_framebuffer_process_read_requests_internal(true);
 
 	for(int i = 0; i < ARRAY_SIZE(sys->requests); ++i) {
 		auto rq = sys->requests + i;
-		ping_read_request(rq);
+		assert(RQ_FENCE(rq) == NULL);
 		SDL_ReleaseGPUTransferBuffer(sdlgpu.device, rq->transfer.buffer);
 	}
 
