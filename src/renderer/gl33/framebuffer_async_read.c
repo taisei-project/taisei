@@ -29,11 +29,18 @@ typedef struct FramebufferReadRequest {
 } FramebufferReadRequest;
 
 static FramebufferReadRequest read_requests[4];
+static uint32_t read_idx;
+static uint32_t write_idx;
 
-static void handle_read_request(FramebufferReadRequest *rq, bool ok) {
+static void finalize_read_request(FramebufferReadRequest *rq) {
 	glDeleteSync(NOT_NULL(rq->sync));
 	rq->sync = NULL;
 	rq->sync_result = GL_NONE;
+	++read_idx;
+}
+
+static void handle_read_request(FramebufferReadRequest *rq, bool ok) {
+	finalize_read_request(rq);
 
 	if(ok) {
 		assert(rq->pbo != 0);
@@ -80,8 +87,7 @@ static GLenum sync_read_request(FramebufferReadRequest *rq, GLuint64 timeout) {
 			break;
 		case GL_NONE:
 			log_warn("BUG: glClientWaitSync() returned GL_NONE?");
-			glDeleteSync(rq->sync);
-			rq->sync = NULL;
+			finalize_read_request(rq);
 			break;
 		default: UNREACHABLE;
 	}
@@ -89,37 +95,32 @@ static GLenum sync_read_request(FramebufferReadRequest *rq, GLuint64 timeout) {
 	return rq->sync_result;
 }
 
-static FramebufferReadRequest *alloc_read_request_timeout(GLuint64 timeout) {
-	for(int i = 0; i < ARRAY_SIZE(read_requests); ++i) {
-		auto rq = read_requests + i;
-		if(sync_read_request(rq, timeout) == GL_NONE) {
-			return rq;
-		}
-	}
-
-	return NULL;
-}
+#define assert_indices_consistent() \
+	assert(write_idx >= read_idx && write_idx - read_idx <= countof(read_requests))
 
 static FramebufferReadRequest *alloc_read_request(void) {
-	auto rq = alloc_read_request_timeout(0);
+	auto rq = read_requests + (write_idx++ % countof(read_requests));
+	sync_read_request(rq, UINT64_MAX);
+	assert_indices_consistent();
+	return rq;
+}
 
-	if(rq) {
-		return rq;
+static void gl33_framebuffer_process_read_requests_timeout(GLuint64 timeout) {
+	assert_indices_consistent();
+
+	for(uint32_t i = read_idx; i < write_idx; ++i) {
+		if(sync_read_request(read_requests + (i % countof(read_requests)), timeout) == GL_TIMEOUT_EXPIRED) {
+			break;
+		}
 	}
-
-	log_warn("Queue is full, forcing synchronization");
-	rq = alloc_read_request_timeout(UINT64_MAX);
-	return NOT_NULL(rq);
 }
 
 void gl33_framebuffer_process_read_requests(void) {
-	for(int i = 0; i < ARRAY_SIZE(read_requests); ++i) {
-		sync_read_request(read_requests + i, 0);
-	}
+	gl33_framebuffer_process_read_requests_timeout(0);
 }
 
 void gl33_framebuffer_finalize_read_requests(void) {
-	gl33_framebuffer_process_read_requests();
+	gl33_framebuffer_process_read_requests_timeout(UINT64_MAX);
 
 	for(int i = 0; i < ARRAY_SIZE(read_requests); ++i) {
 		auto rq = read_requests + i;
@@ -138,6 +139,8 @@ void gl33_framebuffer_finalize_read_requests(void) {
 
 		*rq = (typeof(*rq)) {};
 	}
+
+	read_idx = write_idx = 0;
 }
 
 void gl33_framebuffer_read_async(
