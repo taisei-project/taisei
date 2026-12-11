@@ -67,6 +67,30 @@ PixmapFileFormat pixmap_fileformat_for_filename(const char *file) {
 	return PIXMAP_FILEFORMAT_INVALID;
 }
 
+PixmapFileFormat pixmap_fileformat_by_name(const char *name) {
+	if(!name || !*name || !SDL_strcasecmp(name, "auto")) {
+		return PIXMAP_FILEFORMAT_AUTO;
+	}
+
+	PixmapFileFormat ext_match = PIXMAP_FILEFORMAT_INVALID;
+
+	for(PixmapFileFormat i = 0; i < ARRAY_SIZE(fileformat_handlers); ++i) {
+		PixmapFileFormatHandler *h = NOT_NULL(fileformat_handlers[i]);
+
+		if(!SDL_strcasecmp(h->name, name)) {
+			return i;
+		}
+
+		for(const char **l_ext = h->filename_exts; ext_match == PIXMAP_FILEFORMAT_INVALID && *l_ext; ++l_ext) {
+			if(!SDL_strcasecmp(*l_ext, name)) {
+				ext_match = i;
+			}
+		}
+	}
+
+	return ext_match;
+}
+
 static PixmapFileFormatHandler *pixmap_handler_for_fileformat(PixmapFileFormat ff) {
 	uint idx = ff;
 	return idx < PIXMAP_NUM_FILEFORMATS ? NOT_NULL(fileformat_handlers[idx]) : NULL;

@@ -299,6 +299,7 @@ void pixmap_flip_y_alloc(const Pixmap *src, Pixmap *dst) attr_nonnull(1, 2);
 void pixmap_flip_y_inplace(Pixmap *src) attr_nonnull(1);
 
 PixmapFileFormat pixmap_fileformat_for_filename(const char *file) attr_nonnull(1);
+PixmapFileFormat pixmap_fileformat_by_name(const char *name);
 const char *pixmap_fileformat_name(PixmapFileFormat format);
 const char *const *pixmap_fileformat_extensions(PixmapFileFormat format);
 
