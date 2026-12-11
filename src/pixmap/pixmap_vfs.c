@@ -31,6 +31,7 @@ bool pixmap_save_file(const char *path, const Pixmap *src, const PixmapSaveOptio
 	if(opts) {
 		assert(opts->struct_size >= sizeof(PixmapSaveOptions));
 		fmt = opts->file_format;
+		assert(fmt != PIXMAP_FILEFORMAT_INVALID);
 	}
 
 	if(fmt == PIXMAP_FILEFORMAT_AUTO) {

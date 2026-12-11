@@ -106,6 +106,8 @@ static PixmapFileFormatHandler *pixmap_probe_stream(SDL_IOStream *stream) {
 bool pixmap_load_stream(SDL_IOStream *stream, PixmapFileFormat filefmt, Pixmap *dst, PixmapFormat preferred_format) {
 	PixmapFileFormatHandler *handler = NULL;
 
+	assert(filefmt != PIXMAP_FILEFORMAT_INVALID);
+
 	if(filefmt == PIXMAP_FILEFORMAT_AUTO) {
 		handler = pixmap_probe_stream(stream);
 	} else {
