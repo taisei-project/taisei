@@ -10,6 +10,7 @@
 
 #include "config.h"
 #include "events.h"
+#include "iostream/iostream_stdiofp.h"
 #include "log.h"
 #include "memory/scratch.h"
 #include "pixmap/pixmap_vfs.h"
@@ -34,6 +35,11 @@ typedef struct CaptureTaskData {
 } CaptureTaskData;
 
 static struct {
+	struct {
+		SDL_IOStream *io;
+		PixmapFileFormat format;
+	} stream;
+
 	char *name_prefix;
 	uint32_t frame_count;
 	int compression;
@@ -83,6 +89,32 @@ static void free_task_data(void *arg) {
 	mem_free(tdata);
 }
 
+static void dump_raw(const Pixmap *px) {
+	if(framedump.stream.format != PIXMAP_FILEFORMAT_INVALID) {
+		PixmapSaveOptions opts = PIXMAP_DEFAULT_SAVE_OPTIONS;
+		opts.file_format = framedump.stream.format;
+		pixmap_save_stream(framedump.stream.io, px, &opts);
+		return;
+	}
+
+	// raw pixels
+
+	assert(px->format == PIXMAP_FORMAT_RGBA8);
+	auto io = framedump.stream.io;
+
+	size_t frame_size = px->data_size;
+	size_t written = SDL_WriteIO(io, px->data.untyped, frame_size);
+
+	if(UNLIKELY(written != frame_size)) {
+		if(SDL_GetIOStatus(io) == SDL_IO_STATUS_EOF) {
+			log_error("End of stream");
+			// TODO maybe close and cleanup here
+		} else {
+			log_sdl_error(LOG_ERROR, "SDL_WriteIO");
+		}
+	}
+}
+
 static void capture_callback(const Pixmap *px, void *userdata) {
 	if(!px) {
 		log_error("Failed to capture image");
@@ -91,6 +123,18 @@ static void capture_callback(const Pixmap *px, void *userdata) {
 	}
 
 	CaptureTaskData *tdata = userdata;
+
+	if(tdata->is_framedump) {
+		if(framedump.stream.io) {
+			dump_raw(px);
+		}
+
+		if(!tdata->dest_path) {
+			free_task_data(tdata);
+			return;
+		}
+	}
+
 	// NOTE: could convert formats here to avoid a double copy,
 	// but it's faster to do it on the task thread.
 	pixmap_copy_alloc(px, &tdata->image);
@@ -167,8 +211,10 @@ static void framedump_frame_hook(void *arg) {
 		return;
 	}
 
+	uint32_t frame = framedump.frame_count++;
+
 	capture(ALLOC(CaptureTaskData, {
-		.dest_path = format_path("%s%08u.png", framedump.name_prefix, framedump.frame_count++),
+		.dest_path = framedump.name_prefix ? format_path("%s%08u.png", framedump.name_prefix, frame) : NULL,
 		.compression = framedump.compression,
 		.is_framedump = true,
 	}), framedump.source);
@@ -185,11 +231,57 @@ static bool screenshot_hotkey_handler(SDL_Event *event, void *arg) {
 	return true;
 }
 
+static PixmapFileFormat framedump_pick_format(
+	const char *fmt_name, const char *file_name, PixmapFileFormat auto_format
+) {
+	if(fmt_name && !SDL_strcasecmp(fmt_name, "raw")) {
+		return PIXMAP_FILEFORMAT_INVALID;
+	}
+
+	PixmapFileFormat fmt = pixmap_fileformat_by_name(fmt_name);
+	PixmapFileFormat fallback = PIXMAP_FILEFORMAT_PNG;
+	bool fallback_warning = false;
+
+	if(fmt == PIXMAP_FILEFORMAT_INVALID) {
+		log_warn("Unknown image file format `%s`", fmt_name);
+		fallback_warning = true;
+		fmt = PIXMAP_FILEFORMAT_AUTO;
+	}
+
+	if(fmt == PIXMAP_FILEFORMAT_AUTO) {
+		if(auto_format != PIXMAP_FILEFORMAT_AUTO) {
+			fmt = auto_format;
+		} else {
+			fmt = pixmap_fileformat_for_filename(file_name);
+
+			if(fmt == PIXMAP_FILEFORMAT_INVALID) {
+				log_warn("Can't determine image file format from name: `%s`", file_name);
+				fallback_warning = true;
+			}
+		}
+	}
+
+	if(fmt == PIXMAP_FILEFORMAT_INVALID) {
+		fmt = fallback;
+	}
+
+	if(fallback_warning) {
+		log_warn("Falling back to format: `%s`", pixmap_fileformat_name(fmt));
+	} else {
+		log_info("Using format: `%s`", pixmap_fileformat_name(fmt));
+	}
+
+	assert(fmt >= 0 && fmt < PIXMAP_NUM_FILEFORMATS);
+	return fmt;
+}
+
 static void framedump_init(void) {
 	const char *framedump_prefix = env_get("TAISEI_FRAMEDUMP", NULL);
+	const char *framedump_stream_dest = env_get("TAISEI_FRAMEDUMP_STREAM", NULL);
+	const char *framedump_stream_format = env_get("TAISEI_FRAMEDUMP_STREAM_FORMAT", NULL);
 	const char *framedump_src = env_get("TAISEI_FRAMEDUMP_SOURCE", "screen");
 
-	if(framedump_prefix == NULL) {
+	if(framedump_prefix == NULL && framedump_stream_dest == NULL) {
 		return;
 	}
 
@@ -202,7 +294,35 @@ static void framedump_init(void) {
 	}
 
 	framedump.compression = env_get("TAISEI_FRAMEDUMP_COMPRESSION", 1);
-	framedump.name_prefix = mem_strdup(framedump_prefix);
+	framedump.name_prefix = framedump_prefix ? mem_strdup(framedump_prefix) : NULL;
+
+	if(framedump_stream_dest) {
+		SDL_IOStream *io;
+		const char *open_func_name;
+		PixmapFileFormat auto_format = PIXMAP_FILEFORMAT_AUTO;
+
+		if(!strcmp(framedump_stream_dest, "-")) {
+			io = iostream_from_fp(stdout, false);
+			open_func_name = "iostream_from_fp";
+			auto_format = PIXMAP_FILEFORMAT_PAM;
+		} else {
+			io = SDL_IOFromFile(framedump_stream_dest, "wb");
+			open_func_name = "SDL_IOFromFile";
+		}
+
+		if(UNLIKELY(!io)) {
+			log_sdl_error(LOG_ERROR, open_func_name);
+
+			if(!framedump.name_prefix) {
+				return;
+			}
+		}
+
+		framedump.stream.io = io;
+		framedump.stream.format = framedump_pick_format(
+			framedump_stream_format, framedump_stream_dest, auto_format);
+	}
+
 	video_add_frame_hook(framedump_frame_hook, NULL);
 }
 
@@ -217,8 +337,14 @@ void screencap_init(void) {
 }
 
 void screencap_shutdown(void) {
-	if(framedump.name_prefix) {
+	if(framedump.name_prefix || framedump.stream.io) {
 		video_remove_frame_hook(framedump_frame_hook, NULL);
+
+		if(framedump.stream.io) {
+			SDL_FlushIO(framedump.stream.io);
+			SDL_CloseIO(framedump.stream.io);
+			framedump.stream.io = NULL;
+		}
 	}
 
 	events_unregister_handler(screenshot_hotkey_handler);

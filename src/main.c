@@ -73,8 +73,8 @@ static void taisei_shutdown(void) {
 	audio_shutdown();
 	r_models_shutdown();
 	r_sprite_batch_shutdown();
-	screencap_shutdown();
 	video_shutdown();
+	screencap_shutdown();
 	input_shutdown();
 	stageinfo_shutdown();
 	config_shutdown();
