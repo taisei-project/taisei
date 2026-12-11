@@ -28,3 +28,4 @@ extern PixmapFileFormatHandler pixmap_fileformat_internal;
 extern PixmapFileFormatHandler pixmap_fileformat_png;
 extern PixmapFileFormatHandler pixmap_fileformat_webp;
 extern PixmapFileFormatHandler pixmap_fileformat_bmp;
+extern PixmapFileFormatHandler pixmap_fileformat_pam;

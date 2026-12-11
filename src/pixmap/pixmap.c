@@ -17,6 +17,7 @@ static PixmapFileFormatHandler *fileformat_handlers[] = {
 	[PIXMAP_FILEFORMAT_PNG] = &pixmap_fileformat_png,
 	[PIXMAP_FILEFORMAT_WEBP] = &pixmap_fileformat_webp,
 	[PIXMAP_FILEFORMAT_BMP] = &pixmap_fileformat_bmp,
+	[PIXMAP_FILEFORMAT_PAM] = &pixmap_fileformat_pam,
 };
 
 uint32_t pixmap_data_size(PixmapFormat format, uint32_t width, uint32_t height) {

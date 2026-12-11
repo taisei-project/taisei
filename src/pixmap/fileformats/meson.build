@@ -2,6 +2,7 @@
 pixmap_fileformats_src = files(
     'bmp.c',
     'internal.c',
+    'pam.c',
     'webp.c',
 )
 
