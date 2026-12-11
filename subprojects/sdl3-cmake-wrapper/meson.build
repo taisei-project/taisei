@@ -14,6 +14,7 @@ sdl3_options.add_cmake_defines({
     'SDL_TESTS': false,
     'SDL_SHARED': false,
     'SDL_STATIC': true,
+    'CMAKE_POSITION_INDEPENDENT_CODE' : get_option('b_staticpic'),
 })
 
 dawn_cmake_dir = get_option('dawn_cmake_dir')
