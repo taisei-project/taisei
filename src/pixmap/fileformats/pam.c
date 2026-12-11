@@ -35,7 +35,8 @@ static bool px_pam_save(
 ) {
 	if(
 		pixmap_format_is_compressed(src_pixmap->format) ||
-		pixmap_format_is_float(src_pixmap->format)
+		pixmap_format_is_float(src_pixmap->format) ||
+		pixmap_format_depth(src_pixmap->format) > 16
 	) {
 		log_error("Can't write %s image to PAM", pixmap_format_name(src_pixmap->format));
 		return false;
@@ -61,7 +62,21 @@ static bool px_pam_save(
 		}
 	}
 
-	size_t written = SDL_WriteIO(stream, src_pixmap->data.untyped, src_pixmap->data_size);
+	void *to_write = src_pixmap->data.untyped;
+	uint16_t *swapped = NULL;
+	bool swap_needed = (pixmap_format_depth(src_pixmap->format) > 8 && SDL_BYTEORDER != SDL_BIG_ENDIAN);
+
+	if(swap_needed) {
+		to_write = swapped = mem_alloc(src_pixmap->data_size);
+		size_t n = src_pixmap->data_size / sizeof(*swapped);
+
+		for(size_t i = 0; i < n; ++i) {
+			swapped[i] = SDL_Swap16BE(src_pixmap->data.r16[i].r);
+		}
+	}
+
+	size_t written = SDL_WriteIO(stream, to_write, src_pixmap->data_size);
+	mem_free(swapped);
 
 	if(UNLIKELY(written != src_pixmap->data_size)) {
 		log_sdl_error(LOG_ERROR, "SDL_WriteIO");
