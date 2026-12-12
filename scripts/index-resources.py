@@ -51,17 +51,23 @@ def index(args):
         u = {}
 
         for d in dirs:
-            u.update(dict((p.relative_to(d), p) for p in d.glob('**/*') if not excluded(p)))
+            u.update({
+                p.relative_to(d): p for p in d.glob('**/*')
+                if not excluded(p.relative_to(d))
+            })
 
         for subdir, realdir in subdirs:
             s = Path(subdir)
             d = Path(realdir)
             assert d.is_dir()
-            u.update(dict((s / p.relative_to(d), p) for p in d.glob('**/*') if not excluded(p)))
+            u.update({
+                s / p.relative_to(d): p for p in d.glob('**/*')
+                if not excluded(s / p.relative_to(d))
+            })
 
         return u
 
-    pathmap = make_union_map(args.directories, args.subdir)
+    pathmap = make_union_map(args.directories, args.subdir or ())
 
     import collections
     nestedmap_factory = lambda: collections.defaultdict(nestedmap_factory)

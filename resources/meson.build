@@ -36,13 +36,16 @@ if use_static_res_index
     if transpile_glsl
         resindex_deps += essl_targets
         resindex_cmd += [
-            '--exclude', '**/*.spv',
-            '--exclude', '**/*.glslh',
+            '--exclude', '*.spv',
+            '--exclude', '*.glslh',
         ]
     endif
 
     resindex_cmd += [
-        '--exclude', '**/*.build',
+        '--exclude', '*.build',
+        '--exclude', 'locale/*.c',
+        '--exclude', 'locale/*.pot',
+        '--exclude', 'locale/*.rsp',
         '--depfile', '@DEPFILE@',
     ]
 
@@ -111,6 +114,9 @@ if package_data
         'source' : l10n_build_dir,
         'pack_args' : [
             '--prefix', l10n_subdir_name,
+            '--exclude', '*.c',
+            '--exclude', '*.pot',
+            '--exclude', '*.rsp',
             '--exclude', '*.zip',
         ],
         'depends' : l10n_mo_targets,
