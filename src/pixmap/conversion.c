@@ -154,12 +154,12 @@ struct conversion_def conversion_table[] = {
 	CONV(u16, 16,   f32, 32 | DEPTH_FLOAT_BIT),
 
 	CONV(u32, 32,   u8,   8),
-	CONV(u32, 16,   u16, 16),
+	CONV(u32, 32,   u16, 16),
 	CONV(u32, 32,   u32, 32),
 	CONV(u32, 32,   f32, 32 | DEPTH_FLOAT_BIT),
 
 	CONV(f32, 32 | DEPTH_FLOAT_BIT, u8,   8),
-	CONV(f32, 16 | DEPTH_FLOAT_BIT, u16, 16),
+	CONV(f32, 32 | DEPTH_FLOAT_BIT, u16, 16),
 	CONV(f32, 32 | DEPTH_FLOAT_BIT, u32, 32),
 	CONV(f32, 32 | DEPTH_FLOAT_BIT, f32, 32 | DEPTH_FLOAT_BIT),
 
