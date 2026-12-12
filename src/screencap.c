@@ -323,7 +323,7 @@ static void framedump_init(void) {
 			framedump_stream_format, framedump_stream_dest, auto_format);
 	}
 
-	video_add_frame_hook(framedump_frame_hook, NULL);
+	video_add_post_frame_hook(framedump_frame_hook, NULL);
 }
 
 void screencap_init(void) {
@@ -338,7 +338,7 @@ void screencap_init(void) {
 
 void screencap_shutdown(void) {
 	if(framedump.name_prefix || framedump.stream.io) {
-		video_remove_frame_hook(framedump_frame_hook, NULL);
+		video_remove_post_frame_hook(framedump_frame_hook, NULL);
 
 		if(framedump.stream.io) {
 			SDL_FlushIO(framedump.stream.io);
