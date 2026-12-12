@@ -295,9 +295,21 @@ bool pixmap_from_sdl_surface(SDL_Surface *surf, Pixmap *px) {
 	px->format = px_fmt;
 	px->data.untyped = pixmap_alloc_buffer_for_copy(px, &px->data_size);
 
-	assert(surf->pitch == surf->w * PIXMAP_FORMAT_PIXEL_SIZE(px->format));
 	assert(!SDL_MUSTLOCK(surf));
-	memcpy(px->data.untyped, surf->pixels, px->data_size);
+
+	size_t row_size = px->width * PIXMAP_FORMAT_PIXEL_SIZE(px->format);
+
+	if(row_size == surf->pitch) {
+		memcpy(px->data.untyped, surf->pixels, px->data_size);
+	} else {
+		const char *src = surf->pixels;
+		char *dst = px->data.untyped;
+
+		for(uint32_t y = 0; y < px->height; ++y) {
+			memcpy(dst + y * row_size, src + y * surf->pitch, row_size);
+		}
+	}
+
 	ok = true;
 
 fail:
