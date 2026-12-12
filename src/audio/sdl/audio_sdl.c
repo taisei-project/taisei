@@ -9,7 +9,6 @@
 #include "../backend.h"
 #include "../stream/mixer.h"
 
-#include "eventloop/eventloop.h"
 #include "events.h"
 #include "memory/scratch.h"
 #include "config.h"
@@ -109,19 +108,21 @@ static void *mixer_thread(void *arg) {
 			}
 		}
 
-		int queued_bytes = SDL_GetAudioStreamQueued(audio.sink);
-		if(queued_bytes <= max_queued_bytes) {
-			SDL_PutAudioStreamData(audio.sink, mix_buffer, sizeof(mix_buffer));
-		} else {
-			log_warn("Dropped audio frame, queued bytes %i > %i", queued_bytes, max_queued_bytes);
-		}
+		if(audio.sink) {
+			int queued_bytes = SDL_GetAudioStreamQueued(audio.sink);
+			if(queued_bytes <= max_queued_bytes) {
+				SDL_PutAudioStreamData(audio.sink, mix_buffer, sizeof(mix_buffer));
+			} else {
+				log_warn("Dropped audio frame, queued bytes %i > %i", queued_bytes, max_queued_bytes);
+			}
 
-		queued_bytes = SDL_GetAudioStreamQueued(audio.sink);
-		if(queued_bytes < min_queued_bytes) {
-			attr_unused double num_frames = (double)(queued_bytes - min_queued_bytes) / bytes_per_frame;
-			log_debug("Buffer fill level too low, catching up (approx. %f frames)", num_frames);
-			SDL_TryWaitSemaphore(audio.sem);
-			continue;
+			queued_bytes = SDL_GetAudioStreamQueued(audio.sink);
+			if(queued_bytes < min_queued_bytes) {
+				attr_unused double num_frames = (double)(queued_bytes - min_queued_bytes) / bytes_per_frame;
+				log_debug("Buffer fill level too low, catching up (approx. %f frames)", num_frames);
+				SDL_TryWaitSemaphore(audio.sem);
+				continue;
+			}
 		}
 
 		if(audio.shutting_down) {
@@ -168,27 +169,18 @@ static bool audio_frame_event_handler(SDL_Event *event, void *arg) {
 }
 
 static bool init_audio_device(SDL_AudioSpec *spec, SDL_AudioStreamCallback callback) {
-	SDL_AudioSpec want = {
-		.channels = AUDIO_CHANNELS,
-		.format = AUDIO_FORMAT,
-		.freq = AUDIO_FREQ,
-	};
-
 	int want_bufsize = config_get_int(CONFIG_MIXER_CHUNKSIZE);
 
 	char buf[32];
 	snprintf(buf, sizeof(buf), "%d", want_bufsize);
 	SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, buf);
 
-	audio.sink = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &want, callback, NULL);
+	audio.sink = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, spec, callback, NULL);
 
 	if(!audio.sink) {
 		log_sdl_error(LOG_ERROR, "SDL_OpenAudioDeviceStream");
 		return false;
 	}
-
-	*spec = want;  // SDL will resample it for us
-	audio.silence = SDL_GetSilenceValueForFormat(want.format);
 
 	return true;
 }
@@ -226,6 +218,7 @@ static bool audio_sdl_init(void) {
 		return false;
 	}
 
+	bool disable_output = env_get("TAISEI_AUDIO_NO_OUTPUT", false);
 	bool syncronous = env_get("TAISEI_AUDIO_SYNC", false);
 	const char *dump_filename = env_get("TAISEI_AUDIO_DUMP_FILE", "");
 
@@ -243,12 +236,20 @@ static bool audio_sdl_init(void) {
 		syncronous = audio_sdl_init_sync();
 	}
 
-	SDL_AudioSpec aspec;
+	SDL_AudioSpec aspec = {
+		.channels = AUDIO_CHANNELS,
+		.format = AUDIO_FORMAT,
+		.freq = AUDIO_FREQ,
+	};
 
-	if(!init_audio_device(&aspec, syncronous ? NULL : mixer_callback)) {
+	if(disable_output) {
+		log_info("Not opening audio device: output disabled by environment");
+	} else if(!init_audio_device(&aspec, syncronous ? NULL : mixer_callback)) {
 		audio_sdl_shutdown();
 		return false;
 	}
+
+	audio.silence = SDL_GetSilenceValueForFormat(aspec.format);
 
 	AudioStreamSpec mspec = astream_spec(aspec.format, aspec.channels, aspec.freq);
 	audio.mixer = ALLOC(typeof(*audio.mixer));
@@ -313,6 +314,12 @@ static bool audio_sdl_shutdown(void) {
 }
 
 static bool audio_sdl_output_works(void) {
+	if(audio.dump_dest) {
+		// file dump should be a "working output" as far as the game is concerned
+		// otherwise it won't schedule sfx at all
+		return true;
+	}
+
 	if(!audio.sink) {
 		return false;
 	}
