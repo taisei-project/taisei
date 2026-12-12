@@ -41,6 +41,7 @@ static struct {
 	IntRatio refresh_rate;
 
 	DYNAMIC_ARRAY(VideoFrameHookEntry) frame_hooks;
+	DYNAMIC_ARRAY(VideoFrameHookEntry) post_frame_hooks;
 
 	SDL_DisplayID *displays;
 	int num_displays;
@@ -929,6 +930,7 @@ void video_shutdown(void) {
 	dynarray_free_data(&video.fs_modes);
 	SDL_QuitSubSystem(SDL_INIT_VIDEO);
 	dynarray_free_data(&video.frame_hooks);
+	dynarray_free_data(&video.post_frame_hooks);
 }
 
 Framebuffer *video_get_screen_framebuffer(void) {
@@ -958,8 +960,18 @@ void video_finish_frame(void) {
 	});
 }
 
+void video_post_frame(void) {
+	dynarray_foreach_elem(&video.post_frame_hooks, auto e, {
+		e->hook(e->arg);
+	});
+}
+
 void video_add_frame_hook(VideoFrameHook hook, void *arg) {
 	dynarray_append(&video.frame_hooks, { .hook = hook, .arg = arg });
+}
+
+void video_add_post_frame_hook(VideoFrameHook hook, void *arg) {
+	dynarray_append(&video.post_frame_hooks, { .hook = hook, .arg = arg });
 }
 
 static bool keep_frame_hook(const void *pelem, void *userdata) {
@@ -970,6 +982,11 @@ static bool keep_frame_hook(const void *pelem, void *userdata) {
 void video_remove_frame_hook(VideoFrameHook hook, void *arg) {
 	VideoFrameHookEntry rm = { .hook = hook, .arg = arg };
 	dynarray_filter(&video.frame_hooks, keep_frame_hook, &rm);
+}
+
+void video_remove_post_frame_hook(VideoFrameHook hook, void *arg) {
+	VideoFrameHookEntry rm = { .hook = hook, .arg = arg };
+	dynarray_filter(&video.post_frame_hooks, keep_frame_hook, &rm);
 }
 
 VideoBackend video_get_backend(void) {

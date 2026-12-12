@@ -127,6 +127,7 @@ void scene_render_frame(Scene *scene) {
 	assert(evloop.current_scene == stack_prev);
 	video_finish_frame();
 	r_end_frame();
+	video_post_frame();
 }
 
 void eventloop_set_frameskip(int frameskip) {

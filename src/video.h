@@ -99,8 +99,13 @@ double video_get_scaling_factor(void);
 SDL_Window *video_get_window(void);
 IntRatio video_get_refresh_rate(void);
 void video_finish_frame(void);
+void video_post_frame(void);
 
 // Frame hooks are called at the end of every frame before presentation
 typedef void (*VideoFrameHook)(void *arg);
 void video_add_frame_hook(VideoFrameHook hook, void *arg);
 void video_remove_frame_hook(VideoFrameHook hook, void *arg);
+// Post frame hooks are called right after the frame is finished but still
+// before it's presented. No rendering should be done here.
+void video_add_post_frame_hook(VideoFrameHook hook, void *arg);
+void video_remove_post_frame_hook(VideoFrameHook hook, void *arg);
