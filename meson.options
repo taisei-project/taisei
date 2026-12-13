@@ -57,6 +57,13 @@ option(
 )
 
 option(
+    'install_record_replay_script',
+    type : 'feature',
+    value : 'auto',
+    description : 'Install a helper script for encoding replays as videos; requires Python and FFmpeg'
+)
+
+option(
     'macos_bundle',
     type : 'boolean',
     deprecated : 'install_macos_bundle',

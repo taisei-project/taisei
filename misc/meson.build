@@ -32,3 +32,12 @@ endif
 
 glslc_test_basic_file = files('glslc-test-basic.frag.glsl')
 glslc_test_uniform_location_file = files('glslc-test-uniform-location.frag.glsl')
+
+opt_install_record_replay_script = (get_option('install_record_replay_script')
+    .disable_if(host_machine.system() in ['emscripten', 'nx'])
+    .disable_auto_if(macos_app_bundle))
+
+if opt_install_record_replay_script.allowed()
+    install_data('taisei-record-replay.py',
+        install_dir : bindir, install_tag : 'runtime')
+endif
