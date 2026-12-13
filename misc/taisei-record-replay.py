@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -99,14 +100,18 @@ def main(argv):
         ],
     }
 
+    script_dir = Path(__file__).parent.resolve()
+    neighbor_taisei = script_dir / 'taisei'
+    taisei_exe = shutil.which(neighbor_taisei) or 'taisei'
+
     profiles = {name: {'args': a} for name, a in ffmpeg_args.items()} | hw_profiles
 
     p = argparse.ArgumentParser(description='Record a Taisei replay')
 
     p.add_argument('-T', '--taisei',
-        help='Taisei executable to use (default: taisei on PATH)',
+        help=f'Taisei executable to use (default: {neighbor_taisei} or taisei on PATH)',
         type=str,
-        default='taisei',
+        default=taisei_exe,
     )
 
     p.add_argument('-F', '--ffmpeg',
@@ -157,7 +162,7 @@ def main(argv):
     )
 
     args = p.parse_args()
-    print(args)
+
     profile = profiles[args.codec]
     hw = profile.get('hw')
     ffmpeg_args = [
@@ -183,8 +188,6 @@ def main(argv):
 
     out_final: Path = args.video.resolve()
     out_temp = out_final.with_name('._temp.' + out_final.name)
-
-    print(out_temp)
 
     with tempfile.TemporaryDirectory(prefix='taisei-framedump-') as td:
         def run(cmd, *args, **kwargs):
