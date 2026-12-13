@@ -33,21 +33,22 @@ struct BGM {
 static struct {
 	Mixer *mixer;
 	SDL_AudioStream *sink;
-	uint8_t silence;
+	SDL_Mutex *lock;
 	SDL_IOStream *dump_dest;
 	SDL_Semaphore *sem;
 	Thread *mixer_thread;
+	uint8_t silence;
 	bool shutting_down;
 } audio;
 
 // BEGIN MISC
 
 INLINE void lock_audio(void) {
-	SDL_LockAudioStream(audio.sink);
+	SDL_LockMutex(audio.lock);
 }
 
 INLINE void unlock_audio(void) {
-	SDL_UnlockAudioStream(audio.sink);
+	SDL_UnlockMutex(audio.lock);
 }
 
 #define WITH_AUDIO_LOCK(...) ({ \
@@ -63,7 +64,9 @@ static void SDLCALL mixer_callback(
 	if(additional_amount > 0) {
 		uint8_t data[additional_amount];
 		memset(data, audio.silence, additional_amount);
+		lock_audio();
 		mixer_process(audio.mixer, additional_amount, data, INT_MAX);
+		unlock_audio();
 		SDL_PutAudioStreamData(sink, data, additional_amount);
 	}
 }
@@ -218,6 +221,12 @@ static bool audio_sdl_init(void) {
 		return false;
 	}
 
+	audio.lock = SDL_CreateMutex();
+
+	if(UNLIKELY(!audio.lock)) {
+		log_sdl_error(LOG_ERROR, "SDL_CreateMutex");
+	}
+
 	bool disable_output = env_get("TAISEI_AUDIO_NO_OUTPUT", false);
 	bool syncronous = env_get("TAISEI_AUDIO_SYNC", false);
 	const char *dump_filename = env_get("TAISEI_AUDIO_DUMP_FILE", "");
@@ -299,6 +308,11 @@ static bool audio_sdl_shutdown(void) {
 	if(audio.sem) {
 		SDL_DestroySemaphore(audio.sem);
 		audio.sem = NULL;
+	}
+
+	if(audio.lock) {
+		SDL_DestroyMutex(audio.lock);
+		audio.lock = NULL;
 	}
 
 	SDL_QuitSubSystem(SDL_INIT_AUDIO);
