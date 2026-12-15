@@ -91,7 +91,7 @@ static int idxmap_cmp(const void *p1, const void *p2, void *ctx) {
 
 	if(c == 0) {
 		// stabilize sort
-		return p1 < p2 ? -1 : 1;
+		return *i1 < *i2 ? -1 : 1;
 	}
 
 	return c;
