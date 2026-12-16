@@ -10,7 +10,11 @@ from pathlib import Path
 FPS = 60
 
 def main(argv):
-    ncpu = len(os.sched_getaffinity(0))
+    try:
+        ncpu = len(os.sched_getaffinity(0))
+    except AttributeError:
+        ncpu = os.cpu_count() or 1
+
     ncpu = min(16, ncpu)
 
     def make_vf(pix_fmt, hwupload):
