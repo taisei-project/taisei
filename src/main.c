@@ -55,6 +55,11 @@
 #undef UNICODE
 #include <SDL3/SDL_main.h>
 
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+
 attr_unused
 static void taisei_shutdown(void) {
 	log_info("Shutting down");
@@ -315,6 +320,10 @@ int main(int argc, char **argv);
 
 attr_used
 int main(int argc, char **argv) {
+#ifdef _WIN32
+	_setmode(_fileno(stdout), _O_BINARY);
+#endif
+
 	setlocale(LC_ALL, "C");
 
 	mem_install_sdl_callbacks();
