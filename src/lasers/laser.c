@@ -24,6 +24,7 @@ typedef struct LaserSamplingParams {
 } LaserSamplingParams;
 
 typedef struct LaserWidthParams {
+	float shift;
 	float midpoint;
 	float tail;
 	float tail_factor;
@@ -169,13 +170,15 @@ static bool laser_prepare_sampling_params(Laser *l, float step, LaserSamplingPar
 
 static inline void calc_width_params(const Laser *l, LaserWidthParams *wp) {
 	wp->midpoint = l->timespan * 0.5f;
-	wp->tail = l->timespan * 0.625;
+	wp->tail = l->timespan * 0.625f;
 	wp->tail_factor = -1.0f / (wp->tail * wp->tail);
 	wp->exponent = l->width_exponent;
 	wp->scale = 0.75f * l->width;
+	wp->shift = -l->speed * min(0, STAGE.frames - l->birthtime - l->timespan);
 }
 
 static float calc_sample_width(const LaserWidthParams *wp, float t) {
+	t += wp->shift;
 	float mid_ofs = t - wp->midpoint;
 	float w = wp->tail_factor * (mid_ofs - wp->tail) * (mid_ofs + wp->tail);
 
