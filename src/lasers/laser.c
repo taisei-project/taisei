@@ -193,30 +193,24 @@ static void laserseg_flip(LaserSegment *s) {
 }
 
 static void fill_samples(
-	LaserSampleArray *array, const LaserSamplingParams *sp, Laser *l
+	LaserSampleArray *array, const LaserSamplingParams *restrict sp, Laser *l
 ) {
 	array->num_elements = 0;
 	dynarray_ensure_capacity(array, sp->num_samples);
 
-	float t = sp->time_shift;
-	float maxtime = sp->time_shift + l->timespan;
+	float t0 = sp->time_shift;
 
-	LaserSample *prev = dynarray_append(array, { laser_pos_at(l, t), t });
-	t += sp->time_step;
+	LaserSample *prev = dynarray_append(array, {
+		laser_pos_at(l, t0), t0
+	});
 
-	for(uint i = 1; i < sp->num_samples; ++i, t = min(t + sp->time_step, maxtime)) {
+	for(uint i = 1; i < sp->num_samples; ++i) {
+		float t = t0 + sp->time_step * i;
 		auto p = laser_pos_at(l, t);
+
 		if(prev->p != p) {
 			prev = dynarray_append(array, { p, t });
 		}
-	}
-
-	// log_debug("%i / %i samples filled", array->num_elements, sp->num_samples);
-
-	dynarray_get_ptr(array, array->num_elements - 1)->t = maxtime;
-
-	if(array->num_elements > 1) {
-		assert(dynarray_get_ptr(array, array->num_elements - 2)->t < maxtime);
 	}
 }
 
