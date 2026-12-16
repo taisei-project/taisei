@@ -16,23 +16,57 @@
 typedef struct RectPack RectPack;
 typedef struct RectPackSection RectPackSection;
 typedef MEMPOOL(RectPackSection) RectPackSectionPool;
+typedef struct RectPackSectionListNode RectPackSectionListNode;
+typedef MEMPOOL(RectPackSectionListNode) RectPackSectionListNodePool;
 typedef struct RectPackSectionSource RectPackSectionSource;
 
 struct RectPackSection {
-	LIST_INTERFACE(RectPackSection);
 	RectPackSection *parent;
 	RectPackSection *sibling;
 	RectPackSection *children[2];
 	Rect rect;
+
+	struct {
+		RectPackSectionListNode *node;
+		uint slot;
+	} unused_list_ref;
+};
+
+// RectPack stores pointers to unused sections (available for allocation) in a
+// few unrolled linked lists bucketed by log2(area) to speed up insertions.
+// The sections and list node mempools are backed by the same arena.
+
+#define RECTPACK_SECTIONS_PER_NODE 16
+
+struct RectPackSectionListNode {
+	LIST_INTERFACE(RectPackSectionListNode);
+
+	double width, height;
+	uint num_occupied;
+	uint num_live;
+	uint bucket;
+
+	// struct of arrays is faster here
+	double widths[RECTPACK_SECTIONS_PER_NODE];
+	double heights[RECTPACK_SECTIONS_PER_NODE];
+	RectPackSection *sections[RECTPACK_SECTIONS_PER_NODE];
+};
+
+enum {
+	RECTPACK_BUCKET_MIN = 4,
+	RECTPACK_BUCKET_MAX = 21,
+	RECTPACK_NUM_BUCKETS = RECTPACK_BUCKET_MAX - RECTPACK_BUCKET_MIN + 1,
 };
 
 struct RectPack {
 	RectPackSection root;
-	RectPackSection *unused_sections;
+	RectPackSectionListNode root_node;
+	RectPackSectionListNode *buckets[RECTPACK_NUM_BUCKETS];
 };
 
 struct RectPackSectionSource {
 	RectPackSectionPool *pool;
+	RectPackSectionListNodePool *node_pool;
 	MemArena *arena;
 };
 

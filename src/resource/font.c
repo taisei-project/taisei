@@ -142,6 +142,7 @@ static struct {
 	SpriteSheetAnchor spritesheets;
 	MemArena arena;
 	RectPackSectionPool rpspool;
+	RectPackSectionListNodePool rpnpool;
 
 	struct {
 		SDL_Mutex *new_face;
@@ -436,6 +437,7 @@ INLINE RectPackSectionSource rps_source(void) {
 	return (RectPackSectionSource) {
 		.arena = &globals.arena,
 		.pool = &globals.rpspool,
+		.node_pool = &globals.rpnpool,
 	};
 }
 

@@ -125,6 +125,7 @@ static struct {
 		RectPack rectpack;
 		MemArena arena;
 		RectPackSectionPool rpspool;
+		RectPackSectionListNodePool rpnpool;
 	} packer;
 
 	struct {
@@ -263,6 +264,7 @@ static void laserdraw_init_packer(void) {
 static void laserdraw_reset_packer(void) {
 	marena_reset(&ldraw.packer.arena);
 	ldraw.packer.rpspool = (RectPackSectionPool) {};
+	ldraw.packer.rpnpool = (RectPackSectionListNodePool) {};
 	laserdraw_init_packer();
 }
 
@@ -335,6 +337,7 @@ static bool laserdraw_pack_laser(Laser *l, cmplxf *out_ofs, bool *rotated) {
 		(RectPackSectionSource) {
 			.arena = &ldraw.packer.arena,
 			.pool = &ldraw.packer.rpspool,
+			.node_pool = &ldraw.packer.rpnpool,
 		},
 		bbox_size.w, bbox_size.h, true);
 
