@@ -70,6 +70,8 @@ TASK_WITH_INTERFACE(boss_regen, BossAttack) {
 
 static void dpstest_boss(void) {
 	STAGE.boss = create_boss("Baka", "cirno", BOSS_DEFAULT_GO_POS);
+	STAGE.boss->shadowcolor = RGBA_MUL_ALPHA(0.6, 0.7, 1.0, 0.25);
+	STAGE.boss->glowcolor = RGB(0.2, 0.35, 0.5);
 	boss_add_attack_task(
 		STAGE.boss, AT_Spellcard, "Masochism “Eternal Torment”",
 		5184000, 90000, TASK_INDIRECT(BossAttack, boss_regen), NULL
