@@ -115,6 +115,7 @@ taisei_c_args = [
     '-Wno-implicit-fallthrough',
     '-Wno-long-long',
     '-Wno-missing-braces',
+    '-Wno-multichar',
     '-Wno-shadow',
     '-Wno-typedef-redefinition',
     '-Wnull-dereference',
