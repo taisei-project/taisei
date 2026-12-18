@@ -27,3 +27,6 @@ if dep_crypto.found()
 else
     util_src += files('sha256.c')
 endif
+
+subdir('riff')
+util_src += riff_src
