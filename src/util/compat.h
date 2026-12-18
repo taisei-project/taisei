@@ -326,6 +326,10 @@ typedef _Complex double cmplx;
 #define attr_malloc \
 	__attribute__ ((malloc))
 
+// Fields in this struct are tightly packed without any alignment/padding
+#define attr_packed \
+	__attribute__ ((packed))
+
 #ifdef __clang__
 	#undef TAISEI_BUILDCONF_HAVE_ATTR_MALLOC_WITH_ARGS
 #endif

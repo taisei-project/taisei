@@ -131,18 +131,18 @@ typedef struct ZstdData {
 #define ZSTD_SEEKTABLE_DESC_INCOMPATIBLE_BITS \
 	(ZSTD_SEEKTABLE_DESC_CHECKSUM_BIT | ZSTD_SEEKTABLE_DESC_RESERVED_BITS)
 
-typedef struct __attribute__((packed)) ZstdFrameHeader {
+typedef struct attr_packed ZstdFrameHeader {
 	uint32_t magic;
 	uint32_t frame_size;
 } ZstdFrameHeader;
 
-typedef struct __attribute__((packed)) ZstdSeekTableFooter {
+typedef struct attr_packed ZstdSeekTableFooter {
 	uint32_t num_frames;
 	uint8_t descriptor;
 	uint32_t magic;
 } ZstdSeekTableFooter;
 
-typedef struct __attribute__((packed)) ZstdSeekTableEntry {
+typedef struct attr_packed ZstdSeekTableEntry {
 	uint32_t comp_size;
 	uint32_t decomp_size;
 } ZstdSeekTableEntry;

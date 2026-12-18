@@ -31,7 +31,7 @@ typedef enum TSAtlasSpriteFlag {
 0)
 #define TSATLAS_SFLAGS_RESERVED ~TSATLAS_SFLAGS_KNOWN
 
-typedef struct __attribute__((packed)) TSAtlasHeader {
+typedef struct attr_packed TSAtlasHeader {
 	uint64_t magic;
 	uint16_t version;
 	uint16_t width;
@@ -40,7 +40,7 @@ typedef struct __attribute__((packed)) TSAtlasHeader {
 	uint32_t flags;
 } TSAtlasHeader;
 
-typedef struct __attribute__((packed)) TSAtlasSpriteEntry {
+typedef struct attr_packed TSAtlasSpriteEntry {
 	// uint8_t name_len;
 	// char name[name_len];
 

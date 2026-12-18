@@ -16,7 +16,7 @@ enum {
 	ZIP_MAGIC_LFH  = 0x04034b50,
 };
 
-typedef struct __attribute__((packed)) ZipEndOfCentralDirectory {
+typedef struct attr_packed ZipEndOfCentralDirectory {
 	uint32_t magic;
 	uint16_t num_disk;
 	uint16_t cd_start_disk;
@@ -28,7 +28,7 @@ typedef struct __attribute__((packed)) ZipEndOfCentralDirectory {
 	char comment[];
 } ZipEndOfCentralDirectory;
 
-typedef struct __attribute__((packed)) ZipCentralDirectoryFileHeader {
+typedef struct attr_packed ZipCentralDirectoryFileHeader {
 	uint32_t magic;
 	uint16_t ver_made_by;
 	uint16_t ver_needed;
@@ -56,7 +56,7 @@ typedef struct __attribute__((packed)) ZipCentralDirectoryFileHeader {
  * The central directory headers don't point to data offsets,
  * and this header is variable-length.
  */
-typedef struct __attribute__((packed)) ZipLocalFileHeader {
+typedef struct attr_packed ZipLocalFileHeader {
 	uint32_t magic;
 	uint16_t ver_needed;
 	uint16_t gp_flags;
