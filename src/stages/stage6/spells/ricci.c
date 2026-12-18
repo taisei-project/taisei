@@ -217,6 +217,8 @@ TASK(ricci_proj, { cmplx pos; cmplx velocity; BoxedEllyBaryons baryons; }) {
 		.max_viewport_dist = SAFE_RADIUS_MAX,
 	));
 
+	int grace_period = SAFE_RADIUS_DELAY;
+
 	for(int t = 0;; t++) {
 		cmplx shift = 0;
 		p->pos = p->prevpos = ARGS.pos + ARGS.velocity * t;
@@ -227,16 +229,21 @@ TASK(ricci_proj, { cmplx pos; cmplx velocity; BoxedEllyBaryons baryons; }) {
 		}
 
 		real influence = 0;
-
 		int time = STAGE.frames-STAGE.boss->current->starttime;
 
 		for(int i = 0; i < NUM_BARYONS; i += 2) {
-			real base_radius = safe_radius(safe_radius_phase(time, i));
+			real phase = safe_radius_phase(time, i);
+			real base_radius = safe_radius(phase);
+
+			if(i == 0 && time < grace_period) {
+				real f = glm_ease_sine_in(time / (real)grace_period);
+				base_radius = lerp(SAFE_RADIUS_MAX, base_radius, f);
+			}
 
 			cmplx d = baryons->poss[i] - p->pos;
 			real angular_velocity = 0.01 * difficulty_value(1.0, 1.25, 1.5, 1.75);
 
-			int gaps = phase_num(safe_radius_phase(time, i)) + 5;
+			int gaps = phase_num(phase) + 5;
 
 			real radius = cabs(d) / (1.0 - 0.15 * sin(gaps * carg(d) + angular_velocity * time));
 			real range = 1 / (exp((radius - base_radius) / 50) + 1);
