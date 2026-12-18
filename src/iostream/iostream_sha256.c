@@ -7,7 +7,8 @@
  */
 
 #include "iostream_sha256.h"
-#include "iostream/iostream_util.h"
+
+#include "util/io.h"
 
 struct sha256_ctx {
 	SDL_IOStream *src;

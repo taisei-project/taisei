@@ -7,7 +7,8 @@
  */
 
 #include "iostream_dummy.h"
-#include "iostream/iostream_util.h"
+
+#include "util/io.h"
 
 // autoclose bit encoded as lowest bit of the context pointer, which is normally always 0
 #define DUMMY_SOURCE(ctx)    ((SDL_IOStream*)((uintptr_t)(ctx) & ~1ull))

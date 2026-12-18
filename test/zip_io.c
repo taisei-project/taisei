@@ -9,8 +9,8 @@
 #include "test_common.h"
 
 #include "iostream/iostream_sha256.h"
-#include "iostream/iostream_util.h"
 #include "memory/scratch.h"
+#include "util/io.h"
 #include "util/miscmath.h"
 #include "util/sha256.h"
 #include "util/stringops.h"

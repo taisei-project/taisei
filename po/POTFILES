@@ -139,8 +139,6 @@ src/iostream/iostream_stdiofp.c
 src/iostream/iostream_stdiofp.h
 src/iostream/iostream_trace.c
 src/iostream/iostream_trace.h
-src/iostream/iostream_util.c
-src/iostream/iostream_util.h
 src/iostream/iostream_zlib.c
 src/iostream/iostream_zlib.h
 src/iostream/iostream_zstd.c

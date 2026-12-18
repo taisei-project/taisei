@@ -6,14 +6,13 @@
  * Copyright (c) 2012-2026, Andrei Alexeyev <akari@taisei-project.org>.
  */
 
-#include "log.h"
-#include "memory/scratch.h"
-#include "iostream/iostream_util.h"
+#include "zipfile_impl.h"
+
 #include "iostream/iostream_zlib.h"
 #include "iostream/iostream_zstd.h"
-#include "util/miscmath.h"
-#include "zipfile_impl.h"
-#include "syspath.h"
+#include "memory/scratch.h"
+#include "platform/syspath.h"
+#include "util/io.h"
 
 static const char *vfs_zippath_name(VFSZipPathNode *zpnode) {
 	return zpnode->entry->name;

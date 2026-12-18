@@ -9,12 +9,28 @@
 #include "io.h"
 
 #include "log.h"
-#include "stringops.h"
 #include "util/strbuf.h"
 
 #ifdef TAISEI_BUILDCONF_HAVE_POSIX
 #include <unistd.h>
 #endif
+
+const char *iostream_get_name(SDL_IOStream *stream) {
+	auto props = SDL_GetIOProperties(stream);
+	const char *name = SDL_GetStringProperty(props, PROP_IOSTREAM_NAME, NULL);
+
+	if(name) {
+		return name;
+	}
+
+	SDL_IOStream *wrapped = SDL_GetPointerProperty(props, PROP_IOSTREAM_WRAPPED_STREAM, NULL);
+
+	if(wrapped) {
+		return iostream_get_name(wrapped);
+	}
+
+	return "<unnamed stream>";
+}
 
 char *iostream_gets_arena(SDL_IOStream *io, MemArena *arena, size_t *out_buf_size) {
 	size_t chunk_size = 64;

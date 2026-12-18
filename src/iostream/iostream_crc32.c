@@ -7,7 +7,8 @@
  */
 
 #include "iostream_crc32.h"
-#include "iostream/iostream_util.h"
+
+#include "util/io.h"
 
 #include <zlib.h>
 

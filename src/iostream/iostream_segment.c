@@ -7,8 +7,9 @@
  */
 
 #include "iostream_segment.h"
+
 #include "log.h"
-#include "iostream/iostream_util.h"
+#include "util/io.h"
 #include "util/miscmath.h"
 
 typedef struct Segment {

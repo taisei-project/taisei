@@ -7,9 +7,10 @@
  */
 
 #include "iostream_zlib.h"
+#include "iostream_util.h"
 
 #include "log.h"
-#include "iostream_util.h"
+#include "util/io.h"
 #include "util/miscmath.h"
 
 #include <SDL3/SDL.h>

@@ -8,8 +8,8 @@
 
 #include "fileformats.h"
 
-#include "iostream/iostream_util.h"
 #include "log.h"
+#include "util/io.h"
 
 #include <png.h>
 

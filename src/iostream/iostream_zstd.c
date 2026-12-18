@@ -12,6 +12,7 @@
 #include "log.h"
 #include "memory/scratch.h"
 #include "util.h"
+#include "util/io.h"
 #include "util/miscmath.h"
 
 #include <zstd.h>

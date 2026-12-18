@@ -7,7 +7,9 @@
  */
 
 #include "iostream_util.h"
+
 #include "log.h"
+#include "util/io.h"
 #include "util/miscmath.h"
 
 int64_t iostream_compute_seek_pos(int64_t offset, int whence, int64_t pos, int64_t size) {
@@ -91,21 +93,4 @@ int64_t iostream_seek_emulated_abs(
 
 	assert(new_pos == *pos);
 	return *pos;
-}
-
-const char *iostream_get_name(SDL_IOStream *stream) {
-	auto props = SDL_GetIOProperties(stream);
-	const char *name = SDL_GetStringProperty(props, PROP_IOSTREAM_NAME, NULL);
-
-	if(name) {
-		return name;
-	}
-
-	SDL_IOStream *wrapped = SDL_GetPointerProperty(props, PROP_IOSTREAM_WRAPPED_STREAM, NULL);
-
-	if(wrapped) {
-		return iostream_get_name(wrapped);
-	}
-
-	return "<unnamed stream>";
 }

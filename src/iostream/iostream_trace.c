@@ -7,8 +7,9 @@
  */
 
 #include "iostream_trace.h"
+
 #include "log.h"
-#include "iostream/iostream_util.h"
+#include "util/io.h"
 
 #define TRACE(tdata, fmt, ...) \
 	log_debug("[%llx :: %p :: %s] " fmt, (unsigned long long)SDL_GetCurrentThreadID(), (tdata), (tdata)->tag, __VA_ARGS__)
