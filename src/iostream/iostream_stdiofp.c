@@ -35,17 +35,20 @@ static Sint64 SDLCALL stdio_seek(void *userdata, Sint64 offset, SDL_IOWhence whe
 			stdiowhence = SEEK_END;
 			break;
 		default:
-			return SDL_SetError("Unknown value for 'whence'");
+			SDL_SetError("Unknown value for 'whence'");
+			return -1;
 	}
 
 	if (fseek(fp, offset, stdiowhence) == 0) {
 		const Sint64 pos = ftell(fp);
 		if (pos < 0) {
-			return SDL_SetError("Couldn't get stream offset");
+			SDL_SetError("Couldn't get stream offset");
+			return -1;
 		}
 		return pos;
 	}
-	return SDL_SetError("Seek error");
+	SDL_SetError("Seek error");
+	return -1;
 }
 
 static size_t SDLCALL stdio_read(void *userdata, void *ptr, size_t size, SDL_IOStatus *status)

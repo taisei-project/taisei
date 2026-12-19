@@ -178,7 +178,8 @@ static int64_t zstd_seek_disabled(void *ctx, int64_t offset, SDL_IOWhence whence
 		return zdata->pos;
 	}
 
-	return SDL_SetError("Can't seek in a zstd stream");
+	SDL_SetError("Can't seek in a zstd stream");
+	return -1;
 }
 
 static int64_t zstd_size(void *ctx) {
@@ -869,7 +870,8 @@ static int64_t zstd_reader_seek_cached(ZstdData *zdata, int64_t target_pos) {
 		ce = zstd_cache_populate(zdata, frame_idx);
 
 		if(!ce) {
-			return SDL_SetError("Failed to populate frame cache");
+			SDL_SetError("Failed to populate frame cache");
+			return -1;
 		}
 
 		// stream is now positioned at the start of the next frame
@@ -911,7 +913,8 @@ static int64_t zstd_reader_seek(void *ctx, int64_t offset, SDL_IOWhence whence) 
 	attr_unused int64_t orig_pos = zdata->pos;
 
 	if(UNLIKELY(target_pos < 0)) {
-		return SDL_SetError("Can't seek in a zstd stream");
+		SDL_SetError("Can't seek in a zstd stream");
+		return -1;
 	}
 
 	if(target_pos == zdata->pos) {

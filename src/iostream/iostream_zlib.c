@@ -46,7 +46,8 @@ static int64_t common_seek(void *ctx, int64_t offset, SDL_IOWhence whence) {
 		return z->pos;
 	}
 
-	return SDL_SetError("Can't seek in %s stream", TYPENAME(z));
+	SDL_SetError("Can't seek in %s stream", TYPENAME(z));
+	return -1;
 }
 
 static int64_t common_size(void *ctx) {
@@ -280,7 +281,8 @@ static int inflate_reopen(void *ctx) {
 	int ret = inflateReset2(&z->stream, z->window_bits);
 
 	if(ret != Z_OK) {
-		return SDL_SetError("inflateReset2() failed: %i", ret);
+		SDL_SetError("inflateReset2() failed: %i", ret);
+		return -1;
 	}
 
 	return 0;
