@@ -163,6 +163,13 @@ static bool segment_close(void *ctx) {
 	return result;
 }
 
+static bool segment_flush(void *ctx, SDL_IOStatus *status) {
+	Segment *s = ctx;
+	bool ok = SDL_FlushIO(s->wrapped);
+	*status = SDL_GetIOStatus(s->wrapped);
+	return ok;
+}
+
 SDL_IOStream *iostream_wrap_segment(SDL_IOStream *src, size_t start, size_t end, bool autoclose) {
 	if(UNLIKELY(!src)) {
 		return NULL;
@@ -177,6 +184,7 @@ SDL_IOStream *iostream_wrap_segment(SDL_IOStream *src, size_t start, size_t end,
 		.read = segment_read,
 		.write = segment_write,
 		.close = segment_close,
+		.flush = segment_flush,
 	};
 
 	auto s = ALLOC(Segment, {
