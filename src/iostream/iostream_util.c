@@ -67,6 +67,11 @@ int64_t iostream_seek_emulated_abs(
 	assert(new_pos >= 0);
 
 	if(new_pos < *pos) {
+		if(!reopen) {
+			SDL_SetError("Stream can't seek backwards");
+			return -1;
+		}
+
 		log_warn("%s: Inefficient backward seek from %lli to %lli, restarting stream",
 			iostream_get_name(io), (long long)*pos, (long long)new_pos);
 

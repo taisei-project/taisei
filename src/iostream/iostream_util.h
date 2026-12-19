@@ -32,7 +32,8 @@ int64_t iostream_compute_seek_pos(int64_t offset, int whence, int64_t pos, int64
  *
  * `pos` must point to the current position within the stream. Read operations must update this
  * position correctly.
- * `reopen` must reset the stream position to 0.
+ * If `reopen` is not NULL, it must reset the stream position to 0. Otherwise seeking
+ * backwards is not supported.
  *
  * Returns the new value of *pos.
  */
@@ -40,7 +41,7 @@ int64_t iostream_seek_emulated(
 	SDL_IOStream *io, int64_t offset, int whence,
 	int64_t *pos, IOStreamReopenFunc reopen, void *reopen_arg,
 	size_t readbuf_size, void *readbuf
-) attr_nonnull_all attr_nodiscard;
+) attr_nonnull(1, 4, 8) attr_nodiscard;
 
 /*
  * Like iostream_seek_emulated, but takes an absolute position instead of offset and whence.
@@ -50,4 +51,4 @@ int64_t iostream_seek_emulated_abs(
 	int64_t new_pos, int64_t *pos,
 	IOStreamReopenFunc reopen, void *reopen_arg,
 	size_t readbuf_size, void *readbuf
-) attr_nonnull_all attr_nodiscard;
+) attr_nonnull(1, 3, 7) attr_nodiscard;
