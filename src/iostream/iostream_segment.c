@@ -8,14 +8,16 @@
 
 #include "iostream_segment.h"
 
+#include "iostream/iostream_util.h"
 #include "log.h"
 #include "util/io.h"
 #include "util/miscmath.h"
 
 typedef struct Segment {
+	SDL_IOStream *self;
 	SDL_IOStream *wrapped;
-	size_t start;
-	size_t end;
+	int64_t start;
+	int64_t end;
 	int64_t pos; // fallback for non-seekable streams
 	bool autoclose;
 } Segment;
@@ -29,7 +31,7 @@ static int64_t segment_seek(void *ctx, int64_t offset, SDL_IOWhence whence) {
 				int64_t pos = SDL_TellIO(s->wrapped);
 
 				if(pos < 0) {
-					return pos;
+					pos = s->pos;
 				}
 
 				if(pos + offset > s->end) {
@@ -43,12 +45,7 @@ static int64_t segment_seek(void *ctx, int64_t offset, SDL_IOWhence whence) {
 		}
 
 		case SDL_IO_SEEK_SET : {
-			offset += s->start;
-
-			if(offset > s->end) {
-				offset = s->end;
-			}
-
+			offset = clamp(offset + s->start, s->start, s->end);
 			break;
 		}
 
@@ -56,7 +53,11 @@ static int64_t segment_seek(void *ctx, int64_t offset, SDL_IOWhence whence) {
 			int64_t size = SDL_GetIOSize(s->wrapped);
 
 			if(size < 0) {
-				return size;
+				if(s->end == INT64_MAX) {
+					return size;
+				}
+
+				size = s->end;
 			}
 
 			if(size > s->end) {
@@ -78,12 +79,27 @@ static int64_t segment_seek(void *ctx, int64_t offset, SDL_IOWhence whence) {
 
 	int64_t result = SDL_SeekIO(s->wrapped, offset, whence);
 
-	if(result > 0) {
-		if(s->start > result) {
-			result = 0;
-		} else {
-			result -= s->start;
-		}
+	if(result < 0) {
+		assert(s->end != INT64_MAX || whence != SDL_IO_SEEK_END);
+		int64_t target = iostream_compute_seek_pos(offset, whence, s->pos, s->end);
+		assert(target >= 0);
+
+		char buf[256];
+		result = iostream_seek_emulated_abs(s->self, target, &s->pos,
+			NULL, NULL, sizeof(buf), buf);
+	}
+
+	if(result < 0) {
+		return result;
+	}
+
+	s->pos = result;
+
+	if(s->start > result) {
+		assert(!"FIXME this should not happen");
+		result = 0;
+	} else {
+		result -= s->start;
 	}
 
 	return result;
@@ -94,6 +110,10 @@ static int64_t segment_size(void *ctx) {
 	int64_t size = SDL_GetIOSize(s->wrapped);
 
 	if(size < 0) {
+		if(s->end != INT64_MAX) {
+			return s->end - s->start;
+		}
+
 		return size;
 	}
 
@@ -124,10 +144,12 @@ static size_t segment_readwrite(
 	if(pos < s->start || pos > s->end) {
 		log_warn("Segment range violation");
 		SDL_SetError("segment_readwrite: segment range violation");
+		*status = SDL_IO_STATUS_ERROR;
 		return 0;
 	}
 
-	int64_t maxsize = s->end - pos;
+	size_t maxsize = min(s->end - (uint64_t)pos, SIZE_MAX);
+	bool eof = size > maxsize;
 	size = min(size, maxsize);
 
 	if(write) {
@@ -137,6 +159,10 @@ static size_t segment_readwrite(
 	}
 
 	*status = SDL_GetIOStatus(s->wrapped);
+	if(eof && *status != SDL_IO_STATUS_EOF) {
+		*status = SDL_IO_STATUS_EOF;
+	}
+
 	s->pos += size;
 	assert(s->pos <= s->end);
 	return size;
@@ -170,9 +196,15 @@ static bool segment_flush(void *ctx, SDL_IOStatus *status) {
 	return ok;
 }
 
-SDL_IOStream *iostream_wrap_segment(SDL_IOStream *src, size_t start, size_t end, bool autoclose) {
+SDL_IOStream *iostream_wrap_segment(SDL_IOStream *src, int64_t start, int64_t end, bool autoclose) {
 	if(UNLIKELY(!src)) {
 		return NULL;
+	}
+
+	start = max(0, start);
+
+	if(end < 0) {
+		end = INT64_MAX;
 	}
 
 	assert(end > start);
@@ -202,6 +234,7 @@ SDL_IOStream *iostream_wrap_segment(SDL_IOStream *src, size_t start, size_t end,
 		return NULL;
 	}
 
+	s->self = io;
 	auto props = SDL_GetIOProperties(io);
 	SDL_SetPointerProperty(props, PROP_IOSTREAM_WRAPPED_STREAM, src);
 

@@ -11,4 +11,5 @@
 
 #include <SDL3/SDL.h>
 
-SDL_IOStream *iostream_wrap_segment(SDL_IOStream *src, size_t start, size_t end, bool autoclose);
+// Pass -1 for unbounded
+SDL_IOStream *iostream_wrap_segment(SDL_IOStream *src, int64_t start, int64_t end, bool autoclose);
