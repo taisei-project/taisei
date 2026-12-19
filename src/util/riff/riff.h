@@ -77,3 +77,7 @@ INLINE bool riff_id_valid(RIFFID id) {
 		isprint((uint8_t)(id >>  8)) &&
 		isprint((uint8_t)(id      ));
 }
+
+INLINE bool riff_id_is_list(RIFFID id) {
+	return id == 'LIST' || id == 'RIFF';
+}
