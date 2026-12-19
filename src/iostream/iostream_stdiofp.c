@@ -58,6 +58,8 @@ static size_t SDLCALL stdio_read(void *userdata, void *ptr, size_t size, SDL_IOS
 	if (bytes == 0 && ferror(fp)) {
 		*status = SDL_IO_STATUS_ERROR;
 		SDL_SetError("Read error");
+	} else if (feof(fp)) {
+		*status = SDL_IO_STATUS_EOF;
 	}
 	return bytes;
 }
