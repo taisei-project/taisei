@@ -26,7 +26,7 @@ int64_t iostream_compute_seek_pos(int64_t offset, int whence, int64_t pos, int64
 				return -1;
 			}
 
-			new_pos = size - offset;
+			new_pos = size + offset;
 			break;
 		default: UNREACHABLE;
 	}
