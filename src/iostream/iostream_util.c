@@ -96,6 +96,10 @@ int64_t iostream_seek_emulated_abs(
 		}
 	}
 
-	assert(new_pos == *pos);
+	if(UNLIKELY(new_pos != *pos)) {
+		SDL_SetError("Unexpected EOF");
+		return -1;
+	}
+
 	return *pos;
 }
