@@ -55,7 +55,7 @@ INLINE MemArenaPage *_arena_active_page(MemArena *arena) {
 }
 
 INLINE bool _arena_try_free_unused_page(MemArena *arena, MemArenaPage *page, size_t page_offset) {
-	if(page_offset == 0 && page != arena->pages.last && !page->is_foreign) {
+	if(page_offset == 0 && page && page != arena->pages.last && !page->is_foreign) {
 		alist_unlink(&arena->pages, page);
 		arena->total_allocated -= page->size;
 		_arena_delete_page(arena, page);
