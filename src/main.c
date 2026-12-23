@@ -29,7 +29,6 @@
 #include "renderer/common/models.h"
 #include "renderer/common/sprite_batch.h"
 #include "replay/demoplayer.h"
-#include "replay/struct.h"
 #include "replay/tsrtool.h"
 #include "screencap.h"
 #include "stageobjects.h"
@@ -290,8 +289,7 @@ static noreturn void main_quit(MainContext *ctx, int status) {
 		if(ctx->replay_out) {
 			if(!replay_write(
 				ctx->replay_out,
-				ctx->replay_out_stream,
-				REPLAY_STRUCT_VERSION_WRITE
+				ctx->replay_out_stream
 			)) {
 				log_fatal("replay_write() failed");
 			}
@@ -603,7 +601,7 @@ static void main_replay_finished(CallChainResult ccr) {
 
 static void main_replay(MainContext *mctx) {
 	if(mctx->replay_out) {
-		stralloc(&mctx->replay_out->playername, mctx->replay_in->playername);
+		stralloc(&mctx->replay_out->name, mctx->replay_in->name);
 	}
 
 	auto ctx = ALLOC(ReplayRunContext, { .mctx = mctx });

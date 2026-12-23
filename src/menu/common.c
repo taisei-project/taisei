@@ -16,7 +16,6 @@
 #include "mainmenu.h"
 #include "menu.h"
 #include "progress.h"
-#include "replay/struct.h"
 #include "resource/font.h"
 #include "taisei_app.h"
 #include "video.h"

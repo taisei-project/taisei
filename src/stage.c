@@ -26,7 +26,6 @@
 #include "replay/demoplayer.h"
 #include "replay/stage.h"
 #include "replay/state.h"
-#include "replay/struct.h"
 #include "resource/bgm.h"
 #include "stagedraw.h"
 #include "stageinfo.h"
@@ -507,7 +506,6 @@ attr_nonnull_all
 static Replay *create_quicksave_replay(StagePrivateState *state, ReplayStage *rstg_src) {
 	StageInstance *stage = state->stage;
 	ReplayStage *rstg = memdup(rstg_src, sizeof(*rstg));
-	rstg->num_events = 0;
 	rstg->events = (typeof(rstg->events)) {};
 
 	dynarray_ensure_capacity(&rstg->events, rstg_src->events.num_elements + 1);
@@ -1318,12 +1316,12 @@ static void _stage_enter(
 	if(quickload) {
 		assert(session->replay.input.stage == NULL);
 		ReplayStage *qload_stage = dynarray_get_ptr(&quickload->stages, 0);
-		assert(qload_stage->stage == stage_info->id);
+		assert(qload_stage->id == stage_info->id);
 		replay_state_init_play(&session->replay.input, quickload, qload_stage);
 	}
 
 	if(session->replay.input.replay) {
-		stage->diff = NOT_NULL(session->replay.input.stage)->diff;
+		stage->diff = NOT_NULL(session->replay.input.stage)->difficulty;
 	} else {
 		stage->diff = session->diff;
 	}
@@ -1338,22 +1336,26 @@ static void _stage_enter(
 	rng_make_active(&state->rng);
 	stage_start(session, stage_info);
 
-	uint64_t start_time, seed;
+	uint64_t seed;
+	SDL_Time start_time = 0;
 
 	if(session->replay.input.replay) {
 		ReplayStage *rstg = NOT_NULL(session->replay.input.stage);
-		assert(stageinfo_get_by_id(rstg->stage) == stage_info);
+		assert(stageinfo_get_by_id(rstg->id) == stage_info);
 		assert(!rstg->skip_frames || !quickload);
 
 		start_time = rstg->start_time;
 		seed = rstg->rng_seed;
-		stage->diff = rstg->diff;
+		stage->diff = rstg->difficulty;
 
 		char title[STAGE_MAX_TITLE_SIZE];
 		stagetitle_format_localized(&stage_info->title, sizeof(title), title);
 		log_debug("REPLAY_PLAY mode: %d events, stage: \"%s\"", rstg->events.num_elements, title);
 	} else {
-		start_time = (uint64_t)time(0);
+		if(!SDL_GetCurrentTime(&start_time)) {
+			log_sdl_error(LOG_WARN, "SDL_GetCurrentTime");
+		}
+
 		seed = makeseed();
 
 		StageProgress *p = NOT_NULL(stageinfo_get_progress(stage_info, stage->diff, true));

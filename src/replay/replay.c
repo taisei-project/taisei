@@ -11,7 +11,6 @@
 #include "iostream/iostream_stdiofp.h"
 #include "memory/scratch.h"
 #include "stage.h"
-#include "struct.h"
 #include "util/strbuf.h"
 
 void replay_destroy_events(Replay *rpy) {
@@ -23,8 +22,9 @@ void replay_destroy_events(Replay *rpy) {
 void replay_reset(Replay *rpy) {
 	replay_destroy_events(rpy);
 	dynarray_free_data(&rpy->stages);
-	mem_free(rpy->playername);
+	mem_free(rpy->name);
 	*rpy = (typeof(*rpy)) {};
+	TAISEI_VERSION_GET_CURRENT(&rpy->game_version);
 }
 
 static int replay_getpath(const char *name, bool ext, StringBuffer *buf) {
@@ -51,7 +51,7 @@ bool replay_save(Replay *rpy, const char *name) {
 		return false;
 	}
 
-	bool result = replay_write(rpy, file, REPLAY_STRUCT_VERSION_WRITE);
+	bool result = replay_write(rpy, file);
 	SDL_CloseIO(file);
 	vfs_sync(VFS_SYNC_STORE, NO_CALLCHAIN);
 	return result;
@@ -86,7 +86,7 @@ static bool replay_load_vfspath_scratch(Replay *rpy, const char *path, ReplayRea
 		return false;
 	}
 
-	bool result = replay_read(rpy, file, mode, sp);
+	bool result = replay_read(rpy, file, mode);
 	SDL_CloseIO(file);
 	return result;
 }
@@ -121,7 +121,7 @@ bool replay_load_syspath(Replay *rpy, const char *path, ReplayReadMode mode) {
 		}
 	}
 
-	bool result = replay_read(rpy, file, mode, path);
+	bool result = replay_read(rpy, file, mode);
 	SDL_CloseIO(file);
 	return result;
 }
@@ -144,18 +144,49 @@ bool replay_save_syspath(Replay *rpy, const char *path, uint16_t version) {
 		}
 	}
 
-	bool result = replay_write(rpy, file, version);
+	bool result = replay_write(rpy, file);
 	SDL_CloseIO(file);
 	return result;
 }
 
 int replay_find_stage_idx(Replay *rpy, uint8_t stageid) {
 	dynarray_foreach(&rpy->stages, int i, ReplayStage *stg, {
-		if(stg->stage == stageid) {
+		if(stg->id == stageid) {
 			return i;
 		}
 	});
 
 	log_warn("Stage %X was not found in the replay", stageid);
 	return -1;
+}
+
+void replay_update_summary(Replay *rpy) {
+	if(UNLIKELY(!rpy->stages.num_elements)) {
+		return;
+	}
+
+	auto first_stage = dynarray_get_ptr(&rpy->stages, 0);
+	auto final_stage = dynarray_get_ptr(&rpy->stages, rpy->stages.num_elements - 1);
+
+	rpy->summary.difficulty = first_stage->difficulty;
+	rpy->summary.plr_char = first_stage->plr_char;
+	rpy->summary.plr_shot = first_stage->plr_shot;
+	rpy->summary.start_time = first_stage->start_time;
+	rpy->summary.finish_time = final_stage->finish_time;
+	rpy->summary.final_score = final_stage->plr_points_final;
+	rpy->summary.flags = REPLAY_GFLAG_CLEAR;
+
+	dynarray_foreach_elem(&rpy->stages, ReplayStage *stg, {
+		if(stg->flags & REPLAY_SFLAG_CONTINUES) {
+			rpy->summary.flags |= REPLAY_GFLAG_CONTINUES;
+		}
+
+		if(stg->flags & REPLAY_SFLAG_CHEATS) {
+			rpy->summary.flags |= REPLAY_GFLAG_CHEATS;
+		}
+
+		if(!(stg->flags & REPLAY_SFLAG_CLEAR)) {
+			rpy->summary.flags &= ~REPLAY_GFLAG_CLEAR;
+		}
+	});
 }

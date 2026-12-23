@@ -11,7 +11,6 @@
 #include "credits.h"
 #include "log.h"
 #include "menu/savereplay.h"
-#include "replay/struct.h"
 #include "stage.h"
 
 static void game_session_common_init(GameSession *game) {
@@ -60,6 +59,7 @@ bool game_session_init_replay(GameSession *game, const ReplayPlaybackSettings *s
 
 	if(settings->replay_out) {
 		replay_state_init_record(&game->replay.output, settings->replay_out);
+		TAISEI_VERSION_GET_CURRENT(&settings->replay_out->game_version);
 	}
 
 	return true;
@@ -105,6 +105,10 @@ static void game_session_finish(GameSession *game) {
 		res_purge();
 		credits_preload(&game->rg);
 		cc = CALLCHAIN(game_session_show_ending, game);
+	}
+
+	if(game->replay.output.replay) {
+		replay_update_summary(game->replay.output.replay);
 	}
 
 	if(game->replay.input.replay || !game->replay.output.replay) {
@@ -172,11 +176,11 @@ static void game_session_replay_next_stage(GameSession *game) {
 	assert(rstg >= rpy->stages.data && rstg <= rpy->stages.data + rpy->stages.num_elements);
 
 	while(rstg < rpy->stages.data + rpy->stages.num_elements) {
-		if((stage = stageinfo_get_by_id(rstg->stage))) {
+		if((stage = stageinfo_get_by_id(rstg->id))) {
 			break;
 		}
 
-		log_warn("Invalid stage %X in replay at %zi skipped", rstg->stage, rstg - rpy->stages.data);
+		log_warn("Invalid stage %X in replay at %zi skipped", rstg->id, rstg - rpy->stages.data);
 		rstg = ++game->replay.input.stage;
 	}
 
@@ -187,7 +191,7 @@ static void game_session_replay_next_stage(GameSession *game) {
 
 	if(!(game->plr.mode = plrmode_find(rstg->plr_char, rstg->plr_shot))) {
 		log_warn("Stage stage %X in replay at %zi skipped: invalid player mode %i/%i",
-			rstg->stage, rstg - rpy->stages.data, rstg->plr_char, rstg->plr_shot);
+			rstg->id, rstg - rpy->stages.data, rstg->plr_char, rstg->plr_shot);
 
 		++game->replay.input.stage;
 		game_session_replay_next_stage(game);

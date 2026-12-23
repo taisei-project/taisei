@@ -19,7 +19,6 @@
 #include "memory/scratch.h"
 #include "plrmodes.h"
 #include "progress.h"
-#include "replay/struct.h"
 #include "util/strbuf.h"
 #include "video.h"
 
@@ -29,11 +28,10 @@ static void do_save_replay(Replay *rpy) {
 	char prepr[16], drepr[16];
 
 	assert(rpy->stages.num_elements > 0);
-	ReplayStage *stg = dynarray_get_ptr(&rpy->stages, 0);
 
-	filename_timestamp(strtime, sizeof(strtime), stg->init_time);
-	plrmode_repr(prepr, 16, plrmode_find(stg->plr_char, stg->plr_shot), true);
-	strlcpy(drepr, difficulty_name(stg->diff), 16);
+	filename_timestamp(strtime, sizeof(strtime), rpy->summary.start_time);
+	plrmode_repr(prepr, 16, plrmode_find(rpy->summary.plr_char, rpy->summary.plr_shot), true);
+	strlcpy(drepr, difficulty_name(rpy->summary.difficulty), 16);
 	drepr[0] += 'a' - 'A';
 
 	StringBuffer buf = { acquire_scratch_arena() };
@@ -41,17 +39,18 @@ static void do_save_replay(Replay *rpy) {
 	if(rpy->stages.num_elements > 1) {
 		strbuf_printf(&buf, "taisei_%s_%s_%s", strtime, prepr, drepr);
 	} else {
-		strbuf_printf(&buf, "taisei_%s_stg%X_%s_%s", strtime, stg->stage, prepr, drepr);
+		auto stg = dynarray_get_ptr(&rpy->stages, 0);
+		strbuf_printf(&buf, "taisei_%s_stg%X_%s_%s", strtime, stg->id, prepr, drepr);
 	}
 
 	name = strbuf_commit(&buf);
 
-	if(rpy->playername) {
+	if(rpy->name) {
 		replay_save(rpy, name);
 	} else {
-		rpy->playername = config_get_str(CONFIG_PLAYERNAME);
+		rpy->name = config_get_str(CONFIG_PLAYERNAME);
 		replay_save(rpy, name);
-		rpy->playername = NULL;
+		rpy->name = NULL;
 	}
 
 	release_scratch_arena(buf.arena);

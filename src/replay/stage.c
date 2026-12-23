@@ -7,27 +7,20 @@
  */
 
 #include "stage.h"
-#include "struct.h"
 
 #include "plrmodes.h"
 
 ReplayStage *replay_stage_new(Replay *rpy, StageInfo *stage, uint64_t start_time, uint64_t seed, Difficulty diff, Player *plr) {
 	ReplayStage *s = dynarray_append(&rpy->stages, {});
 
-	if(!SDL_GetCurrentTime(&s->init_time)) {
-		log_sdl_error(LOG_ERROR, "SDL_GetCurrentTime");
-	}
+	dynarray_ensure_capacity(&s->events, 256);  // TODO tune
 
-	dynarray_ensure_capacity(&s->events, REPLAY_ALLOC_INITIAL);
-
-	s->stage = stage->id;
+	s->id = stage->id;
 	s->start_time = start_time;
 	s->rng_seed = seed;
-	s->diff = diff;
+	s->difficulty = diff;
 
-	s->plr_pos_x = floor(re(plr->pos));
-	s->plr_pos_y = floor(im(plr->pos));
-
+	s->plr_pos = plr->pos;
 	s->plr_points = plr->points;
 	s->plr_total_lives_used = plr->stats.total.lives_used;
 	s->plr_total_bombs_used = plr->stats.total.bombs_used;
@@ -53,7 +46,7 @@ void replay_stage_sync_player_state(ReplayStage *stg, Player *plr) {
 	plr->stats.total.bombs_used = stg->plr_total_bombs_used;
 	plr->stats.total.continues_used = stg->plr_total_continues_used;
 	plr->mode = plrmode_find(stg->plr_char, stg->plr_shot);
-	plr->pos = stg->plr_pos_x + I * stg->plr_pos_y;
+	plr->pos = stg->plr_pos;
 	plr->lives = stg->plr_lives;
 	plr->life_fragments = stg->plr_life_fragments;
 	plr->bombs = stg->plr_bombs;
