@@ -139,6 +139,8 @@ src/iostream/iostream_stdiofp.c
 src/iostream/iostream_stdiofp.h
 src/iostream/iostream_trace.c
 src/iostream/iostream_trace.h
+src/iostream/iostream_util.c
+src/iostream/iostream_util.h
 src/iostream/iostream_zlib.c
 src/iostream/iostream_zlib.h
 src/iostream/iostream_zstd.c
@@ -216,6 +218,7 @@ src/pixmap/conversion.c
 src/pixmap/fileformats/bmp.c
 src/pixmap/fileformats/fileformats.h
 src/pixmap/fileformats/internal.c
+src/pixmap/fileformats/pam.c
 src/pixmap/fileformats/png.c
 src/pixmap/fileformats/png_sdl3.c
 src/pixmap/fileformats/webp.c
@@ -424,6 +427,9 @@ src/shaderlib/lang_spirv.h
 src/shaderlib/lang_spirv_aux.c
 src/shaderlib/lang_spirv_private.h
 src/shaderlib/lang_spirv_stub.c
+src/shaderlib/lang_wgsl.c
+src/shaderlib/lang_wgsl.h
+src/shaderlib/lang_wgsl_stub.c
 src/shaderlib/reflect.c
 src/shaderlib/reflect.h
 src/shaderlib/shaderlib.c
@@ -630,6 +636,11 @@ src/util/random.c
 src/util/random.h
 src/util/rectpack.c
 src/util/rectpack.h
+src/util/riff/parser.c
+src/util/riff/parser.h
+src/util/riff/riff.h
+src/util/riff/writer.c
+src/util/riff/writer.h
 src/util/sha256.c
 src/util/sha256.h
 src/util/sha256_openssl.c
