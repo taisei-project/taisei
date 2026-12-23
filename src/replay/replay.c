@@ -11,7 +11,6 @@
 #include "iostream/iostream_stdiofp.h"
 #include "memory/scratch.h"
 #include "stage.h"
-#include "struct.h"
 #include "util/strbuf.h"
 
 void replay_destroy_events(Replay *rpy) {
@@ -23,7 +22,7 @@ void replay_destroy_events(Replay *rpy) {
 void replay_reset(Replay *rpy) {
 	replay_destroy_events(rpy);
 	dynarray_free_data(&rpy->stages);
-	mem_free(rpy->playername);
+	mem_free(rpy->name);
 	*rpy = (typeof(*rpy)) {};
 }
 
@@ -51,7 +50,7 @@ bool replay_save(Replay *rpy, const char *name) {
 		return false;
 	}
 
-	bool result = replay_write(rpy, file, REPLAY_STRUCT_VERSION_WRITE);
+	bool result = replay_write(rpy, file);
 	SDL_CloseIO(file);
 	vfs_sync(VFS_SYNC_STORE, NO_CALLCHAIN);
 	return result;
@@ -86,7 +85,7 @@ static bool replay_load_vfspath_scratch(Replay *rpy, const char *path, ReplayRea
 		return false;
 	}
 
-	bool result = replay_read(rpy, file, mode, sp);
+	bool result = replay_read(rpy, file, mode);
 	SDL_CloseIO(file);
 	return result;
 }
@@ -121,7 +120,7 @@ bool replay_load_syspath(Replay *rpy, const char *path, ReplayReadMode mode) {
 		}
 	}
 
-	bool result = replay_read(rpy, file, mode, path);
+	bool result = replay_read(rpy, file, mode);
 	SDL_CloseIO(file);
 	return result;
 }
@@ -144,14 +143,14 @@ bool replay_save_syspath(Replay *rpy, const char *path, uint16_t version) {
 		}
 	}
 
-	bool result = replay_write(rpy, file, version);
+	bool result = replay_write(rpy, file);
 	SDL_CloseIO(file);
 	return result;
 }
 
 int replay_find_stage_idx(Replay *rpy, uint8_t stageid) {
 	dynarray_foreach(&rpy->stages, int i, ReplayStage *stg, {
-		if(stg->stage == stageid) {
+		if(stg->id == stageid) {
 			return i;
 		}
 	});

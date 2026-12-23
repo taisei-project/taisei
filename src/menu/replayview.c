@@ -16,7 +16,6 @@
 #include "i18n/i18n.h"
 #include "memory/scratch.h"
 #include "plrmodes.h"
-#include "replay/struct.h"
 #include "resource/font.h"
 #include "stageinfo.h"
 #include "transition_rules.h"
@@ -93,10 +92,10 @@ static void start_replay(MenuData *menu, void *arg) {
 
 	ReplayStage *stg = dynarray_get_ptr(&rpy->stages, stagenum);
 
-	if(!stageinfo_get_by_id(stg->stage)) {
+	if(!stageinfo_get_by_id(stg->id)) {
 		replay_destroy_events(rpy);
 		StringBuffer buf = { acquire_scratch_arena() };
-		strbuf_printf(&buf, F_("Can't replay this stage: unknown stage ID %X"), stg->stage);
+		strbuf_printf(&buf, F_("Can't replay this stage: unknown stage ID %X"), stg->id);
 		replayview_set_submenu(menu, replayview_sub_messagebox(menu, buf.start));
 		release_scratch_arena(buf.arena);
 		return;
@@ -138,7 +137,7 @@ static MenuData *replayview_sub_stageselect(MenuData *parent, ReplayviewItemCont
 	// without closing this submenu.
 
 	dynarray_foreach_elem(&rpy->stages, ReplayStage *rstg, {
-		uint16_t stage_id = rstg->stage;
+		uint16_t stage_id = rstg->id;
 		StageInfo *stg = stageinfo_get_by_id(stage_id);
 
 		if(LIKELY(stg != NULL)) {
@@ -294,7 +293,7 @@ static void replayview_drawitem(MenuEntry *e, int item, int cnt, void *ctx) {
 
 			case 1:
 				a = ALIGN_LEFT;
-				strlcpy(tmp, rpy->playername, sizeof(tmp));
+				strlcpy(tmp, rpy->name, sizeof(tmp));
 				break;
 
 			case 2: {
@@ -312,13 +311,13 @@ static void replayview_drawitem(MenuEntry *e, int item, int cnt, void *ctx) {
 
 			case 3:
 				a = ALIGN_CENTER;
-				snprintf(tmp, sizeof(tmp), "%s", difficulty_name(first_stage->diff));
+				snprintf(tmp, sizeof(tmp), "%s", difficulty_name(first_stage->difficulty));
 				break;
 
 			case 4:
 				a = ALIGN_LEFT;
 				if(rpy->stages.num_elements == 1) {
-					StageInfo *stg = stageinfo_get_by_id(first_stage->stage);
+					StageInfo *stg = stageinfo_get_by_id(first_stage->id);
 
 					if(stg) {
 						char title[STAGE_MAX_TITLE_SIZE];

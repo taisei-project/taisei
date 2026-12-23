@@ -8,10 +8,9 @@
 
 #include "tsrtool.h"
 
-#include "memory/scratch.h"
 #include "replay.h"
 #include "stage.h"
-#include "struct.h"
+#include "legacy/struct.h"
 
 #include "plrmodes.h"
 #include "util.h"
@@ -140,7 +139,6 @@ static int cmd_trim(int argc, char **argv) {
 	});
 
 	replay_stage_event(stg, endframe, EV_OVER, 0);
-	stg->num_events = stg->events.num_elements;
 
 	return 1;
 }
@@ -218,8 +216,8 @@ static int cmd_info(int argc, char **argv) {
 
 	strbuf_printf(&sbuf,
 		"Struct version: %i %scompressed",
-		G.rpy.version & ~REPLAY_VERSION_COMPRESSION_BIT,
-		(G.rpy.version & REPLAY_VERSION_COMPRESSION_BIT) ? "" : "un"
+		G.rpy.legacy_version & ~REPLAY_VERSION_COMPRESSION_BIT,
+		(G.rpy.legacy_version & REPLAY_VERSION_COMPRESSION_BIT) ? "" : "un"
 	);
 	flushline(&sbuf);
 
@@ -227,7 +225,7 @@ static int cmd_info(int argc, char **argv) {
 	taisei_version_tostrbuf(&sbuf, &G.rpy.game_version);
 	flushline(&sbuf);
 
-	strbuf_printf(&sbuf, "Player: %s", G.rpy.playername);
+	strbuf_printf(&sbuf, "Player: %s", G.rpy.name);
 	flushline(&sbuf);
 
 	strbuf_printf(&sbuf, "Flags: 0x%04X : ", G.rpy.flags);
@@ -243,10 +241,10 @@ static int cmd_info(int argc, char **argv) {
 		strbuf_printf(&sbuf, "\nStage #%i", stgnum);
 		flushline(&sbuf);
 
-		strbuf_printf(&sbuf, "ID: 0x%04X", stg->stage);
+		strbuf_printf(&sbuf, "ID: 0x%04X", stg->id);
 		flushline(&sbuf);
 
-		StageInfo *si = stageinfo_get_by_id(stg->stage);
+		StageInfo *si = stageinfo_get_by_id(stg->id);
 
 		if(si) {
 			char title[STAGE_MAX_TITLE_SIZE];
@@ -270,7 +268,7 @@ static int cmd_info(int argc, char **argv) {
 
 		flushline(&sbuf);
 
-		strbuf_printf(&sbuf, "Difficulty: %s", difficulty_name(stg->diff));
+		strbuf_printf(&sbuf, "Difficulty: %s", difficulty_name(stg->difficulty));
 		flushline(&sbuf);
 
 		strbuf_printf(&sbuf, "Flags: 0x%04X : ", stg->flags);

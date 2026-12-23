@@ -17,7 +17,6 @@
 #include "i18n/i18n.h"
 #include "input.h"
 #include "memory/scratch.h"
-#include "replay/struct.h"
 #include "resource/postprocess.h"
 #include "stageobjects.h"
 #include "stagetext.h"
@@ -1642,7 +1641,7 @@ void stage_draw_bottom_text(GameSession *game) {
 		r_shader_ptr(stagedraw.hud_text.shader);
 		// XXX: does it make sense to use the monospace font here?
 
-		snprintf(buf, sizeof(buf), "Replay: %s (%i fps)", rst->replay->playername, rst->play.fps);
+		snprintf(buf, sizeof(buf), "Replay: %s (%i fps)", rst->replay->name, rst->play.fps);
 		int x = 0, y = SCREEN_H - 0.5 * text_height(font, buf, 0);
 
 		x += text_draw(buf, &(TextParams) {

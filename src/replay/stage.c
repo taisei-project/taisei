@@ -7,7 +7,7 @@
  */
 
 #include "stage.h"
-#include "struct.h"
+#include "legacy/struct.h"
 
 #include "plrmodes.h"
 
@@ -20,10 +20,10 @@ ReplayStage *replay_stage_new(Replay *rpy, StageInfo *stage, uint64_t start_time
 
 	dynarray_ensure_capacity(&s->events, REPLAY_ALLOC_INITIAL);
 
-	s->stage = stage->id;
+	s->id = stage->id;
 	s->start_time = start_time;
 	s->rng_seed = seed;
-	s->diff = diff;
+	s->difficulty = diff;
 
 	s->plr_pos_x = floor(re(plr->pos));
 	s->plr_pos_y = floor(im(plr->pos));

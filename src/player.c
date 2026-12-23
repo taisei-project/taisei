@@ -19,7 +19,6 @@
 #include "projectile.h"
 #include "random.h"
 #include "replay/stage.h"
-#include "replay/struct.h"
 #include "stage.h"
 #include "stagedraw.h"
 #include "stagetext.h"
