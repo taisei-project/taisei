@@ -1081,3 +1081,40 @@ SDL_IOStream *iostream_wrap_zstd_writer(SDL_IOStream *src, int64_t uncompressed_
 
 	return io;
 }
+
+bool iostream_write_zstd(SDL_IOStream *io, int clevel, size_t size, const void *data) {
+	if(UNLIKELY(clevel < ZSTD_minCLevel() || clevel > ZSTD_maxCLevel())) {
+		log_warn("Invalid compression level %i", clevel);
+		clevel = IOSTREAM_ZSTD_LEVEL_DEFAULT;
+		assert(0);
+	}
+
+	size_t buf_size = ZSTD_CStreamOutSize();
+
+	ZstdData z = {
+		.wrapped = io,
+		.writer = {
+			.stream = NOT_NULL(ZSTD_createCCtx()),
+			.out_buffer  ={
+				.size = buf_size,
+				.dst = mem_alloc(buf_size),
+			},
+		}
+	};
+
+	ZSTD_CCtx_setParameter(z.writer.stream, ZSTD_c_compressionLevel, clevel);
+	ZSTD_CCtx_setPledgedSrcSize(z.writer.stream, size);
+
+	SDL_IOStatus status;
+	bool ok = false;
+
+	size_t written = zstd_write(&z, data, size, &status);
+	if(LIKELY(written == size)) {
+		ok = zstd_writer_flush(&z, &status);
+	}
+
+	ZSTD_freeCCtx(z.writer.stream);
+	mem_free(z.writer.out_buffer.dst);
+
+	return ok;
+}
