@@ -64,15 +64,12 @@
 #define REPLAY_STRUCT_VERSION_WRITE \
 	(REPLAY_STRUCT_VERSION_TS104000_REV1 | REPLAY_VERSION_COMPRESSION_BIT)
 
-#define REPLAY_ALLOC_INITIAL 256
-
 #define REPLAY_MAGIC_HEADER { 0x68, 0x6f, 0x6e, 0x6f, 0xe2, 0x9d, 0xa4, 0x75, 0x6d, 0x69 }
-#define REPLAY_EXTENSION "tsr"
 #define REPLAY_USELESS_BYTE 0x69
 
 #define REPLAY_MAGIC_HEADER_SIZE (sizeof((uint8_t[])REPLAY_MAGIC_HEADER))
 
-typedef struct ReplayEvent {
+typedef struct LegacyReplayEvent {
 	/* BEGIN stored fields */
 
 	uint32_t frame;
@@ -80,9 +77,9 @@ typedef struct ReplayEvent {
 	uint16_t value;
 
 	/* END stored fields */
-} ReplayEvent;
+} LegacyReplayEvent;
 
-typedef struct ReplayStage {
+typedef struct LegacyReplayStage {
 	/* BEGIN stored fields */
 
 	/* BEGIN REPLAY_STRUCT_VERSION_TS102000_REV1 and above */
@@ -165,10 +162,10 @@ typedef struct ReplayStage {
 	/* END stored fields */
 
 	SDL_Time init_time;
-	DYNAMIC_ARRAY(ReplayEvent) events;
-} ReplayStage;
+	DYNAMIC_ARRAY(LegacyReplayEvent) events;
+} LegacyReplayStage;
 
-typedef struct Replay {
+typedef struct LegacyReplay {
 	/* BEGIN stored fields */
 
 	// each byte must be equal to the corresponding byte in replay_magic_header.
@@ -223,30 +220,5 @@ typedef struct Replay {
 
 	/* END stored fields */
 
-	DYNAMIC_ARRAY(ReplayStage) stages;
-} Replay;
-
-#define REPLAY_GFLAGS \
-	REPLAY_GFLAG(CONTINUES,   0) /* a continue was used in any stage */ \
-	REPLAY_GFLAG(CHEATS,      1) /* a cheat was used in any stage */ \
-	REPLAY_GFLAG(CLEAR,       2) /* all stages in the replay were cleared */ \
-
-#define REPLAY_SFLAGS \
-	REPLAY_SFLAG(CONTINUES,   0) /* a continue was used in any stage */ \
-	REPLAY_SFLAG(CHEATS,      1) /* a cheat was used in any stage */ \
-	REPLAY_SFLAG(CLEAR,       2) /* all stages in the replay were cleared */ \
-	REPLAY_SFLAG(PRACTICE,    3) /* the stage was played in practice mode */ \
-
-typedef enum ReplayGlobalFlags {
-	#define REPLAY_GFLAG(name, bit) \
-		REPLAY_GFLAG_##name = (1 << bit),
-	REPLAY_GFLAGS
-	#undef REPLAY_GFLAG
-} ReplayGlobalFlags;
-
-typedef enum ReplayStageFlags {
-	#define REPLAY_SFLAG(name, bit) \
-		REPLAY_SFLAG_##name = (1 << bit),
-	REPLAY_SFLAGS
-	#undef REPLAY_SFLAG
-} ReplayStageFlags;
+	DYNAMIC_ARRAY(LegacyReplayStage) stages;
+} LegacyReplay;

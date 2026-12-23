@@ -6,205 +6,147 @@
  * Copyright (c) 2012-2026, Andrei Alexeyev <akari@taisei-project.org>.
  */
 
-#include "log.h"
 #include "replay.h"
-#include "rw_common.h"
+#include "wireformat.h"
 
-attr_nonnull_all
-static void replay_write_string(SDL_IOStream *file, char *str, uint16_t version) {
-	if(version >= REPLAY_STRUCT_VERSION_TS102000_REV1) {
-		SDL_WriteU8(file, strlen(str));
-	} else {
-		SDL_WriteU16LE(file, strlen(str));
-	}
+#include "iostream/iostream_zstd.h"
+#include "log.h"
+#include "memory/scratch.h"
+#include "util/byteswap.h"
+#include "util/riff/writer.h"
 
-	SDL_WriteIO(file, str, strlen(str));
+DIAGNOSTIC(ignored "-Wgnu-variable-sized-type-not-at-end")
+
+#define CHECK_OR(expr, onfail) ({ \
+	auto _result = (expr); \
+	if(UNLIKELY(!_result)) { onfail; return false; } \
+	_result; \
+})
+
+#define CHECK(expr) CHECK_OR((expr), (void)0)
+
+INLINE void release_chunk(RIFFWriterChunk **chunk) {
+	riff_writer_release_chunk(*chunk);
+	*chunk = NULL;
 }
 
-static void fix_flags(Replay *rpy) {
-	dynarray_foreach_elem(&rpy->stages, ReplayStage *stg, {
-		if(!(stg->flags & REPLAY_SFLAG_CLEAR)) {
-			rpy->flags &= ~REPLAY_GFLAG_CLEAR;
-			return;
-		}
-	});
+static bool replay_write_stage(RIFFWriter *w, ReplayStage *stg) {
+	ReplayWireChunk_STGD cdata_STGD = {
+		.start_time = replay_time_to_wire(stg->start_time),
+		.finish_time = replay_time_to_wire(stg->finish_time),
+		.rng_seed = LE(stg->rng_seed),
+		.num_events = LE(stg->events.num_elements),
+		.flags = LE(stg->flags),
+		.id = LE(stg->id),
+		.skip_frames = LE(stg->skip_frames),
+		.plr_pos = replay_cmplx_to_wire(stg->plr_pos),
+		.plr_points = LE(stg->plr_points),
+		.plr_points_final = LE(stg->plr_points_final),
+		.plr_point_item_value = LE(stg->plr_point_item_value),
+		.plr_graze = LE(stg->plr_graze),
+		.plr_power = LE(stg->plr_power),
+		.plr_life_fragments = LE(stg->plr_life_fragments),
+		.plr_bomb_fragments = LE(stg->plr_bomb_fragments),
+		.plr_lives = LE(stg->plr_lives),
+		.plr_bombs = LE(stg->plr_bombs),
+		.plr_char = LE(stg->plr_char),
+		.plr_shot = LE(stg->plr_shot),
+		.plr_inputflags = LE(stg->plr_inputflags),
+		.plr_stage_bombs_used_final = LE(stg->plr_stage_bombs_used_final),
+		.plr_stage_continues_used_final = LE(stg->plr_stage_continues_used_final),
+		.plr_stage_lives_used_final = LE(stg->plr_stage_lives_used_final),
+		.plr_total_bombs_used = LE(stg->plr_total_bombs_used),
+		.plr_total_continues_used = LE(stg->plr_total_continues_used),
+		.plr_total_lives_used = LE(stg->plr_total_lives_used),
+		.difficulty = LE(stg->difficulty),
+	};
 
-	rpy->flags |= REPLAY_GFLAG_CLEAR;
+	return riff_writer_add_chunk(w, 'STGD', sizeof(cdata_STGD), &cdata_STGD);
 }
 
-static bool replay_write_stage(ReplayStage *stg, SDL_IOStream *file,
-			       uint16_t version) {
-	assert(version >= REPLAY_STRUCT_VERSION_TS103000_REV2);
+static bool replay_write_events(SDL_IOStream *io, Replay *rpy, uint num_events) {
+	size_t stride = num_events;
+	size_t buffer_size = 4 * stride * sizeof(uint16_t);
 
-	SDL_WriteU32LE(file, stg->flags);
-	SDL_WriteU16LE(file, stg->stage);
-	SDL_WriteU64LE(file, stg->start_time);
-	SDL_WriteU64LE(file, stg->rng_seed);
-	SDL_WriteU8(file, stg->diff);
-
-	if(version >= REPLAY_STRUCT_VERSION_TS104000_REV1) {
-		SDL_WriteU16LE(file, stg->skip_frames);
-	}
-
-	SDL_WriteU64LE(file, stg->plr_points);
-
-	if(version >= REPLAY_STRUCT_VERSION_TS104000_REV1) {
-		SDL_WriteU8(file, stg->plr_total_lives_used);
-		SDL_WriteU8(file, stg->plr_total_bombs_used);
-	}
-
-	SDL_WriteU8(file, stg->plr_total_continues_used);
-	SDL_WriteU8(file, stg->plr_char);
-	SDL_WriteU8(file, stg->plr_shot);
-	SDL_WriteU16LE(file, stg->plr_pos_x);
-	SDL_WriteU16LE(file, stg->plr_pos_y);
-
-	if(version <= REPLAY_STRUCT_VERSION_TS104000_REV0) {
-		// NOTE: old plr_focus field
-		SDL_WriteU8(file, 0);
-	}
-
-	SDL_WriteU16LE(file, stg->plr_power);
-	SDL_WriteU8(file, stg->plr_lives);
-	SDL_WriteU16LE(file, stg->plr_life_fragments);
-	SDL_WriteU8(file, stg->plr_bombs);
-	SDL_WriteU16LE(file, stg->plr_bomb_fragments);
-	SDL_WriteU8(file, stg->plr_inputflags);
-	SDL_WriteU32LE(file, stg->plr_graze);
-	SDL_WriteU32LE(file, stg->plr_point_item_value);
-
-	if(version >= REPLAY_STRUCT_VERSION_TS103000_REV3) {
-		SDL_WriteU64LE(file, stg->plr_points_final);
-	}
-
-	if(version == REPLAY_STRUCT_VERSION_TS104000_REV0) {
-		// NOTE: These fields were always bugged; older taisei only wrote zeroes here.
-		uint8_t buf[5] = {};
-		SDL_WriteIO(file, buf, sizeof(buf));
-	}
-
-	if(version >= REPLAY_STRUCT_VERSION_TS104000_REV1) {
-		SDL_WriteU8(file, stg->plr_stage_lives_used_final);
-		SDL_WriteU8(file, stg->plr_stage_bombs_used_final);
-		SDL_WriteU8(file, stg->plr_stage_continues_used_final);
-	}
-
-	if(stg->events.num_elements > UINT16_MAX) {
-		log_error("Too many events in replay, cannot write this");
+	if(UNLIKELY(buffer_size >= INT32_MAX)) {
+		log_error("Too many events in replay");
+		assert(0);
 		return false;
 	}
 
-	SDL_WriteU16LE(file, stg->events.num_elements);
-	SDL_WriteU32LE(file, 1 + ~replay_struct_stage_metadata_checksum(stg, version));
+	uint16_t *buffer = mem_alloc(buffer_size);
 
-	return true;
-}
+	uint32_t prev_frame = 0;
+	uint i = 0;
 
-static void replay_write_stage_events(ReplayStage *stg, SDL_IOStream *file) {
-	dynarray_foreach_elem(&stg->events, ReplayEvent *evt, {
-		SDL_WriteU32LE(file, evt->frame);
-		SDL_WriteU8(file, evt->type);
-		SDL_WriteU16LE(file, evt->value);
-	});
-}
-
-static bool replay_write_events(Replay *rpy, SDL_IOStream *file) {
 	dynarray_foreach_elem(&rpy->stages, ReplayStage *stg, {
-		replay_write_stage_events(stg, file);
+		dynarray_foreach_elem(&stg->events, ReplayEvent *evt, {
+			uint32_t dframe = evt->frame - prev_frame;
+
+			buffer[i + 0 * stride] = LE((uint16_t)(dframe >> 16));
+			buffer[i + 1 * stride] = LE((uint16_t)(dframe & 0xffff));
+			buffer[i + 2 * stride] = LE(evt->type);
+			buffer[i + 3 * stride] = LE(evt->value);
+
+			prev_frame = evt->frame;
+			++i;
+		});
 	});
 
-	return true;
+	auto ok = iostream_write_zstd(io, 22, buffer_size, buffer);
+	mem_free(buffer);
+
+	return ok;
 }
 
-bool replay_write(Replay *rpy, SDL_IOStream *file, uint16_t version) {
-	assert(version >= REPLAY_STRUCT_VERSION_TS103000_REV2);
+static bool replay_write_internal(MemArena *arena, Replay *rpy, SDL_IOStream *io) {
+	uint num_stages = rpy->stages.num_elements;
+	CHECK_OR(num_stages > 0, log_error("Replay is empty"));
 
-	uint16_t base_version = (version & ~REPLAY_VERSION_COMPRESSION_BIT);
-	bool compression = (version & REPLAY_VERSION_COMPRESSION_BIT);
+	int64_t base_ofs = SDL_TellIO(io);
+	CHECK_OR(base_ofs >= 0, log_sdl_error(LOG_ERROR, "SDL_TellIO"));
 
-	SDL_WriteIO(file, replay_magic_header, sizeof(replay_magic_header));
-	SDL_WriteU16LE(file, version);
+	auto w = CHECK(riff_writer_begin(arena, io));
+	auto main = CHECK(riff_writer_begin_list_chunk(w, 'RIFF', REPLAY_RIFF_ID, RIFF_SIZE_UNKNOWN));
 
-	TaiseiVersion v;
-	TAISEI_VERSION_GET_CURRENT(&v);
+	struct {
+		ReplayWireChunk_GAME head;
+		char id[sizeof(REPLAY_TAISEI_GAME_ID)];
+	} cdata_GAME = {
+		.head.version = LE(taisei_version_to_u64(&rpy->game_version)),
+		.id = REPLAY_TAISEI_GAME_ID,
+	};
 
-	if(taisei_version_write(file, &v) != TAISEI_VERSION_SIZE) {
-		log_error("Failed to write game version: %s", SDL_GetError());
+	CHECK(riff_writer_add_chunk(w, 'GAME', sizeof(cdata_GAME) - 1 /* exclude 0-terminator */, &cdata_GAME));
+	CHECK(riff_writer_add_chunk(w, 'NAME', strlen(rpy->name), rpy->name));
+
+	auto c_STGs = CHECK(riff_writer_begin_list_chunk(w, 'LIST', 'STGs', RIFF_SIZE_UNKNOWN));
+
+	uint64_t total_num_events = 0;
+	dynarray_foreach_elem(&rpy->stages, ReplayStage *stg, {
+		CHECK(replay_write_stage(w, stg));
+		total_num_events += stg->events.num_elements;
+	});
+
+	if(UNLIKELY(total_num_events >= INT32_MAX)) {
+		log_error("Too many events in replay");
 		return false;
 	}
 
-	SDL_IOStream *vfile = file;
-	int64_t meta_size_ofs = 0;
+	CHECK(riff_writer_end_chunk(c_STGs));
+	release_chunk(&c_STGs);
 
-	if(compression) {
-		meta_size_ofs = SDL_TellIO(file);
+	auto c_ZEVT = CHECK(riff_writer_begin_chunk(w, 'ZEVT', RIFF_SIZE_UNKNOWN));
+	CHECK(SDL_WriteU32LE(io, total_num_events));
+	CHECK(replay_write_events(io, rpy, total_num_events));
+	CHECK(riff_writer_end_chunk(c_ZEVT));
 
-		if(meta_size_ofs < 0) {
-			log_sdl_error(LOG_ERROR, "SDL_TellIO");
-			return false;
-		}
+	CHECK(riff_writer_end_chunk(main));
 
-		// Write placeholder value for offset of events
-		// Will patch this later
-		SDL_WriteU32LE(file, 0xFFFFFFFF);
-		vfile = replay_wrap_stream_compress(version, file, false);
-	}
-
-	replay_write_string(vfile, rpy->playername, base_version);
-	fix_flags(rpy);
-
-	SDL_WriteU32LE(vfile, rpy->flags);
-	SDL_WriteU16LE(vfile, rpy->stages.num_elements);
-
-	dynarray_foreach_elem(&rpy->stages, ReplayStage *stg, {
-		if(!replay_write_stage(stg, vfile, base_version)) {
-			if(compression) {
-				SDL_CloseIO(vfile);
-			}
-
-			return false;
-		}
-	});
-
-	if(compression) {
-		SDL_CloseIO(vfile);
-
-		// Now that we know the size of compressed metadata,
-		// patch the placeholder value previously written.
-
-		int64_t end_of_meta = SDL_TellIO(file);
-		if(end_of_meta < 0) {
-			log_sdl_error(LOG_ERROR, "SDL_TellIO");
-			return false;
-		}
-
-		if(SDL_SeekIO(file, meta_size_ofs, SDL_IO_SEEK_SET) < 0) {
-			log_sdl_error(LOG_ERROR, "SDL_SeekIO");
-			return false;
-		}
-
-		SDL_WriteU32LE(file, end_of_meta + 4);
-
-		if(SDL_SeekIO(file, end_of_meta + 4, SDL_IO_SEEK_SET) < 0) {
-			log_sdl_error(LOG_ERROR, "SDL_SeekIO");
-			return false;
-		}
-
-		vfile = replay_wrap_stream_compress(version, file, false);
-	}
-
-	bool events_ok = replay_write_events(rpy, vfile);
-
-	if(compression) {
-		SDL_CloseIO(vfile);
-	}
-
-	if(!events_ok) {
-		return false;
-	}
-
-	// useless byte to simplify the premature EOF check, can be anything
-	SDL_WriteU8(file, REPLAY_USELESS_BYTE);
-
+	SDL_FlushIO(io);
 	return true;
+}
+
+bool replay_write(Replay *rpy, SDL_IOStream *file) {
+	return WITH_SCRATCH(s, replay_write_internal(s, rpy, file));
 }

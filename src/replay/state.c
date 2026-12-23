@@ -8,7 +8,6 @@
 
 #include "state.h"
 #include "log.h"
-#include "struct.h"
 #include "eventcodes.h"
 
 void replay_state_init_play(ReplayState *rst, Replay *rpy, ReplayStage *rstage) {

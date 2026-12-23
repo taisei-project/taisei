@@ -11,7 +11,6 @@
 #include "events.h"
 #include "menu/menu.h"
 #include "replay.h"
-#include "replay/struct.h"
 #include "transition.h"
 #include "transition_rules.h"
 #include "util/env.h"

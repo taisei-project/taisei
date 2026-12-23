@@ -11,7 +11,6 @@
 #include "audio/audio.h"
 #include "entity.h"
 #include "gamepad.h"
-#include "gfx/graphics.h"
 #include "i18n/i18n.h"
 #include "input.h"
 #include "memory/scratch.h"
@@ -19,12 +18,10 @@
 #include "projectile.h"
 #include "random.h"
 #include "replay/stage.h"
-#include "replay/struct.h"
 #include "stage.h"
 #include "stagedraw.h"
 #include "stagetext.h"
 #include "stats.h"
-#include "taisei_app.h"
 #include "util/glm.h"
 #include "util/strbuf.h"
 
@@ -1397,15 +1394,15 @@ PlayerEventResult player_event(
 		if(cheat) {
 			log_warn("Replay input: Cheat event: [%i:%02x:%04x]", STAGE.frames, type, value);
 
-			if( !(rpy_in->replay->flags   & REPLAY_GFLAG_CHEATS) ||
-				!(rpy_in->stage->flags    & REPLAY_SFLAG_CHEATS)) {
+			if( !(rpy_in->replay->summary.flags   & REPLAY_GFLAG_CHEATS) ||
+				!(rpy_in->stage->flags         & REPLAY_SFLAG_CHEATS)) {
 				log_warn("...but this replay was NOT properly cheat-flagged! Not cool, not cool at all");
 			}
 		}
 
 		if(type == EV_CONTINUE && (
-			!(rpy_in->replay->flags   & REPLAY_GFLAG_CONTINUES) ||
-			!(rpy_in->stage->flags    & REPLAY_SFLAG_CONTINUES))) {
+			!(rpy_in->replay->summary.flags   & REPLAY_GFLAG_CONTINUES) ||
+			!(rpy_in->stage->flags         & REPLAY_SFLAG_CONTINUES))) {
 			log_warn("Replay input: Continue event [%i:%02x:%04x], but this replay was not properly continue-flagged", STAGE.frames, type, value);
 		}
 	}
@@ -1417,13 +1414,11 @@ PlayerEventResult player_event(
 			replay_stage_event(rpy_out->stage, STAGE.frames, type, value);
 
 			if(type == EV_CONTINUE) {
-				rpy_out->replay->flags |= REPLAY_GFLAG_CONTINUES;
-				rpy_out->stage->flags  |= REPLAY_SFLAG_CONTINUES;
+				rpy_out->stage->flags |= REPLAY_SFLAG_CONTINUES;
 			}
 
 			if(cheat) {
-				rpy_out->replay->flags |= REPLAY_GFLAG_CHEATS;
-				rpy_out->stage->flags  |= REPLAY_SFLAG_CHEATS;
+				rpy_out->stage->flags |= REPLAY_SFLAG_CHEATS;
 			}
 		} else {
 			log_debug("Replay output: Useless event discarded: [%i:%02x:%04x]", STAGE.frames, type, value);

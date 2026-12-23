@@ -8,10 +8,9 @@
 
 #include "tsrtool.h"
 
-#include "memory/scratch.h"
 #include "replay.h"
 #include "stage.h"
-#include "struct.h"
+#include "legacy/struct.h"
 
 #include "plrmodes.h"
 #include "util.h"
@@ -140,7 +139,6 @@ static int cmd_trim(int argc, char **argv) {
 	});
 
 	replay_stage_event(stg, endframe, EV_OVER, 0);
-	stg->num_events = stg->events.num_elements;
 
 	return 1;
 }
@@ -218,8 +216,8 @@ static int cmd_info(int argc, char **argv) {
 
 	strbuf_printf(&sbuf,
 		"Struct version: %i %scompressed",
-		G.rpy.version & ~REPLAY_VERSION_COMPRESSION_BIT,
-		(G.rpy.version & REPLAY_VERSION_COMPRESSION_BIT) ? "" : "un"
+		G.rpy.parser_meta.legacy_version & ~REPLAY_VERSION_COMPRESSION_BIT,
+		(G.rpy.parser_meta.legacy_version & REPLAY_VERSION_COMPRESSION_BIT) ? "" : "un"
 	);
 	flushline(&sbuf);
 
@@ -227,11 +225,11 @@ static int cmd_info(int argc, char **argv) {
 	taisei_version_tostrbuf(&sbuf, &G.rpy.game_version);
 	flushline(&sbuf);
 
-	strbuf_printf(&sbuf, "Player: %s", G.rpy.playername);
+	strbuf_printf(&sbuf, "Player: %s", G.rpy.name);
 	flushline(&sbuf);
 
-	strbuf_printf(&sbuf, "Flags: 0x%04X : ", G.rpy.flags);
-	dump_gflags(&sbuf, G.rpy.flags);
+	strbuf_printf(&sbuf, "Flags: 0x%04X : ", G.rpy.summary.flags);
+	dump_gflags(&sbuf, G.rpy.summary.flags);
 	flushline(&sbuf);
 
 	strbuf_printf(&sbuf, "Stages: %u", G.rpy.stages.num_elements);
@@ -243,10 +241,10 @@ static int cmd_info(int argc, char **argv) {
 		strbuf_printf(&sbuf, "\nStage #%i", stgnum);
 		flushline(&sbuf);
 
-		strbuf_printf(&sbuf, "ID: 0x%04X", stg->stage);
+		strbuf_printf(&sbuf, "ID: 0x%04X", stg->id);
 		flushline(&sbuf);
 
-		StageInfo *si = stageinfo_get_by_id(stg->stage);
+		StageInfo *si = stageinfo_get_by_id(stg->id);
 
 		if(si) {
 			char title[STAGE_MAX_TITLE_SIZE];
@@ -270,7 +268,7 @@ static int cmd_info(int argc, char **argv) {
 
 		flushline(&sbuf);
 
-		strbuf_printf(&sbuf, "Difficulty: %s", difficulty_name(stg->diff));
+		strbuf_printf(&sbuf, "Difficulty: %s", difficulty_name(stg->difficulty));
 		flushline(&sbuf);
 
 		strbuf_printf(&sbuf, "Flags: 0x%04X : ", stg->flags);
@@ -283,13 +281,19 @@ static int cmd_info(int argc, char **argv) {
 		strbuf_printf(&sbuf, "Skip frames: %u", stg->skip_frames);
 		flushline(&sbuf);
 
-		time_t t = stg->start_time;
-		struct tm *timeinfo = localtime(&t);
-		strftime(tmp, sizeof(tmp), "%Y-%m-%d %H:%M", timeinfo);
-		strbuf_printf(&sbuf, "Starting time: %s", tmp);
+		SDL_DateTime dt = {};
+
+		SDL_TimeToDateTime(stg->start_time, &dt, true);
+		strbuf_printf(&sbuf, "Started at: %04d-%02d-%02d %02d:%02d:%02d.%09d",
+			dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.nanosecond);
 		flushline(&sbuf);
 
-		strbuf_printf(&sbuf, "Starting position: (%i, %i)", stg->plr_pos_x, stg->plr_pos_y);
+		SDL_TimeToDateTime(stg->finish_time, &dt, true);
+		strbuf_printf(&sbuf, "Finished at: %04d-%02d-%02d %02d:%02d:%02d.%09d",
+			dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.nanosecond);
+		flushline(&sbuf);
+
+		strbuf_printf(&sbuf, "Starting position: (%g, %g)", re(stg->plr_pos), im(stg->plr_pos));
 		flushline(&sbuf);
 
 		strbuf_printf(&sbuf, "Starting power: %i", stg->plr_power);
