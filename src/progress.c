@@ -1004,7 +1004,7 @@ static SDL_IOStream *progress_open_file_write(const char *path) {
 	SDL_IOStream *file = vfs_open(path, VFS_MODE_WRITE);
 
 	if(file) {
-		return iostream_wrap_zstd_writer(file, 20, true);
+		return iostream_wrap_zstd_writer(file, -1, 20, true);
 	}
 
 	log_error("VFS error: %s", vfs_get_error());

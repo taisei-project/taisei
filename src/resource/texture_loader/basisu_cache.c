@@ -161,7 +161,7 @@ bool texture_loader_basisu_cache(
 		return false;
 	}
 
-	io = iostream_wrap_zstd_writer(io, IOSTREAM_ZSTD_LEVEL_DEFAULT, true);
+	io = iostream_wrap_zstd_writer(io, -1, IOSTREAM_ZSTD_LEVEL_DEFAULT, true);
 
 	PixmapSaveOptions opts = PIXMAP_DEFAULT_SAVE_OPTIONS;
 	opts.file_format = PIXMAP_FILEFORMAT_INTERNAL;

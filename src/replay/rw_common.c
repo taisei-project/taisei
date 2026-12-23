@@ -71,7 +71,7 @@ uint32_t replay_struct_stage_metadata_checksum(ReplayStage *stg, uint16_t versio
 
 SDL_IOStream *replay_wrap_stream_compress(uint16_t version, SDL_IOStream *io, bool autoclose) {
 	if((version & ~REPLAY_VERSION_COMPRESSION_BIT) >= REPLAY_STRUCT_VERSION_TS104000_REV1) {
-		return iostream_wrap_zstd_writer(io, 22, autoclose);
+		return iostream_wrap_zstd_writer(io, -1, 22, autoclose);
 	} else {
 		return iostream_wrap_zlib_writer(io, IOSTREAM_DEFLATE_LEVEL_DEFAULT, autoclose);
 	}

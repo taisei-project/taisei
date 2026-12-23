@@ -306,7 +306,7 @@ static bool shader_cache_set_raw(const char *hash, const char *key, uint8_t *ent
 		return false;
 	}
 
-	out = NOT_NULL(iostream_wrap_zstd_writer(out, IOSTREAM_ZSTD_LEVEL_DEFAULT, true));
+	out = NOT_NULL(iostream_wrap_zstd_writer(out, -1, IOSTREAM_ZSTD_LEVEL_DEFAULT, true));
 	SDL_WriteIO(out, entry, entry_size);
 	SDL_CloseIO(out);
 

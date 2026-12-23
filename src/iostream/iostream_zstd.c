@@ -1052,7 +1052,7 @@ static bool zstd_writer_close(void *ctx) {
 	return r && flush_ok;
 }
 
-SDL_IOStream *iostream_wrap_zstd_writer(SDL_IOStream *src, int clevel, bool autoclose) {
+SDL_IOStream *iostream_wrap_zstd_writer(SDL_IOStream *src, int64_t uncompressed_size, int clevel, bool autoclose) {
 	if(UNLIKELY(!src)) {
 		return NULL;
 	}
@@ -1074,6 +1074,10 @@ SDL_IOStream *iostream_wrap_zstd_writer(SDL_IOStream *src, int clevel, bool auto
 	ZSTD_initCStream(z->writer.stream, clevel);
 	z->writer.out_buffer.size = ZSTD_CStreamOutSize();
 	z->writer.out_buffer.dst = mem_alloc(z->writer.out_buffer.size);
+
+	if(uncompressed_size >= 0) {
+		ZSTD_CCtx_setPledgedSrcSize(z->writer.stream, uncompressed_size);
+	}
 
 	return io;
 }
