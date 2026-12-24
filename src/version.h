@@ -77,3 +77,20 @@ char *taisei_version_tostring(TaiseiVersion *version);
 void taisei_version_tostrbuf(StringBuffer *sbuf, TaiseiVersion *version);
 size_t taisei_version_read(SDL_IOStream *io, TaiseiVersion *version);
 size_t taisei_version_write(SDL_IOStream *io, TaiseiVersion *version);
+
+INLINE uint64_t taisei_version_to_u64(const TaiseiVersion *v) {
+	return
+		((uint64_t)v->major << 48) |
+		((uint64_t)v->minor << 32) |
+		((uint64_t)v->patch << 16) |
+		((uint64_t)v->tweak      );
+}
+
+INLINE TaiseiVersion taisei_version_from_u64(uint64_t v) {
+	return (TaiseiVersion) {
+		.major = (v >> 48) & 0xffff,
+		.minor = (v >> 32) & 0xffff,
+		.patch = (v >> 16) & 0xffff,
+		.tweak = (v      ) & 0xffff,
+	};
+}
