@@ -705,7 +705,7 @@ static void replay_input(StagePrivateState *state) {
 		state->stage->frames == last_event->frame - FADE_TIME &&
 		last_event->type != EV_RESUME
 	) {
-		stage_finish_internal(state, GAMEOVER_DEFEAT);
+		stage_finish_internal(state, is_cleared(state) ? GAMEOVER_WIN : GAMEOVER_DEFEAT);
 	}
 }
 
