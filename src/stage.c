@@ -695,6 +695,17 @@ static void replay_input(StagePrivateState *state) {
 
 	if(a.resume_event) {
 		leave_replay_mode(state, rp_in);
+		return;
+	}
+
+	ReplayStage *rstg = NOT_NULL(rp_in->stage);
+	ReplayEvent *last_event = dynarray_get_ptr(&rstg->events, rstg->events.num_elements - 1);
+
+	if(
+		state->stage->frames == last_event->frame - FADE_TIME &&
+		last_event->type != EV_RESUME
+	) {
+		stage_finish_internal(state, GAMEOVER_DEFEAT);
 	}
 }
 
@@ -1078,7 +1089,6 @@ static void process_input(StagePrivateState *state);
 
 static void stage_end_frame(StagePrivateState *state) {
 	StageInstance *stage = state->stage;
-	GameSession *game = state->game;
 
 	stage->frames++;
 	audio_set_game_clock(stage->frames);
@@ -1092,19 +1102,6 @@ static void stage_end_frame(StagePrivateState *state) {
 
 	if(stage->gameover == GAMEOVER_TRANSITIONING) {
 		return;
-	}
-
-	if(game->replay.input.replay) {
-		ReplayStage *rstg = game->replay.input.stage;
-		ReplayEvent *last_event = dynarray_get_ptr(
-			&rstg->events, rstg->events.num_elements - 1);
-
-		if(
-			stage->frames == last_event->frame - FADE_TIME &&
-			last_event->type != EV_RESUME
-		) {
-			stage_finish_internal(state, GAMEOVER_DEFEAT);
-		}
 	}
 
 	if(
