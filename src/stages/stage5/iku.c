@@ -121,7 +121,7 @@ DEFINE_EXTERN_TASK(iku_induction_bullet) {
 	cmplx angular_vel = ARGS.angular_vel;
 
 	for(int time = 0;; time++, YIELD) {
-		real t = time * sqrt(STAGE.diff);
+		int t = time * sqrt(STAGE.diff);
 
 		if(ARGS.inverted) {
 			t = time*0.6;
