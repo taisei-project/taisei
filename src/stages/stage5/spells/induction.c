@@ -27,8 +27,8 @@ DEFINE_EXTERN_TASK(stage5_spell_induction) {
 		for(int i = 0; i < c; i++) {
 			for(int j = 0; j < 2; j++) {
 				Color clr = RGBA(1 - 1 / (1 + 0.1 * (x % c2)), 0.5 - 0.1 * (x % c2), 1.0, 0.0);
-				float shift = 0.6 * (x / c2);
-				float a = -0.0002 * difficulty_value(0, 1, 2, 3);
+				real shift = 0.6 * (x / c2);
+				real a = -0.0002 * difficulty_value(0, 1, 2, 3);
 				if(STAGE.diff >= D_Hard) {
 					a += 0.0005;
 				}
