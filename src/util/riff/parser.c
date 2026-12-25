@@ -270,9 +270,48 @@ RIFFParserStatus riff_parser_expect_chunk(
 	}
 
 	if(UNLIKELY(chunk->id != id)) {
-		riff_parser_error(parser, "Expected a '%s' chunk, got '%s'",
+		return riff_parser_error(parser, "Expected a '%s' chunk, got '%s'",
 			RIFF_ID_STR(id), RIFF_ID_STR(chunk->id));
-		return ensure_error(parser);
+	}
+
+	return status;
+}
+
+RIFFParserStatus riff_parser_expect_chunk_min_size(
+	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, uint32_t min_size
+) {
+	RIFFParserChunk local_chunk;
+	chunk = chunk ?: &local_chunk;
+
+	auto status = riff_parser_expect_chunk(parser, id, chunk);
+
+	if(UNLIKELY(status == RIFF_PARSER_ERROR)) {
+		return status;
+	}
+
+	if(chunk->data_size < min_size) {
+		return riff_parser_error(parser, "Chunk '%s' is too small: %u < %u",
+			RIFF_ID_STR(id), chunk->data_size, min_size);
+	}
+
+	return status;
+}
+
+RIFFParserStatus riff_parser_expect_chunk_exact_size(
+	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, uint32_t exact_size
+) {
+	RIFFParserChunk local_chunk;
+	chunk = chunk ?: &local_chunk;
+
+	auto status = riff_parser_expect_chunk(parser, id, chunk);
+
+	if(UNLIKELY(status == RIFF_PARSER_ERROR)) {
+		return status;
+	}
+
+	if(chunk->data_size != exact_size) {
+		return riff_parser_error(parser, "Chunk '%s' is of wrong size: %u != %u",
+			RIFF_ID_STR(id), chunk->data_size, exact_size);
 	}
 
 	return status;
