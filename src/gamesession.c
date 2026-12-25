@@ -59,6 +59,7 @@ bool game_session_init_replay(GameSession *game, const ReplayPlaybackSettings *s
 
 	if(settings->replay_out) {
 		replay_state_init_record(&game->replay.output, settings->replay_out);
+		TAISEI_VERSION_GET_CURRENT(&settings->replay_out->game_version);
 	}
 
 	return true;
@@ -104,6 +105,10 @@ static void game_session_finish(GameSession *game) {
 		res_purge();
 		credits_preload(&game->rg);
 		cc = CALLCHAIN(game_session_show_ending, game);
+	}
+
+	if(game->replay.output.replay) {
+		replay_update_summary(game->replay.output.replay);
 	}
 
 	if(game->replay.input.replay || !game->replay.output.replay) {

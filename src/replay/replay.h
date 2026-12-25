@@ -52,43 +52,63 @@ typedef enum ReplayStageFlags : uint32_t {
 
 typedef enum ReplayReadMode : uint8_t {
 	// bitflags
-	REPLAY_READ_META = (1 << 0),
-	REPLAY_READ_EVENTS = (1 << 1),
+	REPLAY_READ_BASIC = (1 << 0),
+	REPLAY_READ_STAGES = (1 << 1),
+	REPLAY_READ_EVENTS = (1 << 2),
+
 	REPLAY_READ_IGNORE_ERRORS = (1 << 2),
 
-	REPLAY_READ_ALL = REPLAY_READ_META | REPLAY_READ_EVENTS,
+	REPLAY_READ_ALL = REPLAY_READ_BASIC | REPLAY_READ_STAGES | REPLAY_READ_EVENTS,
 } ReplayReadMode;
 
 struct Replay {
 	DYNAMIC_ARRAY(ReplayStage) stages;
-	char *name;
-	ReplayGlobalFlags flags;
 
+	char *name;
 	TaiseiVersion game_version;
-	uint16_t legacy_version;
+
+	struct {
+		ReplayGlobalFlags flags;
+		SDL_Time start_time;
+		SDL_Time finish_time;
+		uint64_t final_score;
+		uint8_t plr_char;
+		uint8_t plr_shot;
+		uint8_t difficulty;
+	} summary;
+
+	struct {
+		// TODO maybe split this off
+
+		uint32_t ofs_chunk_STGs;
+		uint32_t ofs_chunk_ZEVT;
+		uint16_t legacy_version;
+	} parser_meta;
 };
 
 struct ReplayStage {
 	DYNAMIC_ARRAY(ReplayEvent) events;
 
-	// TODO WTF IS THE DIFFERENCE
-	uint64_t start_time;
-	SDL_Time init_time;
+	SDL_Time start_time;
+	SDL_Time finish_time;
 
 	uint64_t rng_seed;
+
+	uint32_t events_ofs;
+	uint32_t events_num;
 	ReplayStageFlags flags;
+
 	uint16_t id;
 	uint16_t skip_frames;
 
+	cmplx plr_pos;
 	uint64_t plr_points;
 	uint64_t plr_points_final;
-	uint32_t plr_graze;
 	uint32_t plr_point_item_value;
-	uint16_t plr_bomb_fragments;
-	uint16_t plr_life_fragments;
-	uint16_t plr_pos_x;
-	uint16_t plr_pos_y;
+	uint32_t plr_graze;
 	uint16_t plr_power;
+	uint16_t plr_life_fragments;
+	uint16_t plr_bomb_fragments;
 	uint8_t plr_lives;
 	uint8_t plr_bombs;
 	uint8_t plr_char;
@@ -130,3 +150,11 @@ typedef enum ReplayPlayFlags {
 } ReplayPlayFlags;
 
 void replay_play(Replay *rpy, int firstidx, ReplayPlayFlags flags, Replay *rerecord, CallChain next) attr_nonnull(1);
+
+/*
+ * Update the replay's informational table from its stages.
+ * NOTE: this assumes the replay was recorded by the game in a normal way.
+ * It will be wrong for hacked frankenreplays.
+ * Does nothing if there are no stages.
+ */
+void replay_update_summary(Replay *rpy);

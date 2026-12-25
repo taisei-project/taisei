@@ -216,8 +216,8 @@ static int cmd_info(int argc, char **argv) {
 
 	strbuf_printf(&sbuf,
 		"Struct version: %i %scompressed",
-		G.rpy.legacy_version & ~REPLAY_VERSION_COMPRESSION_BIT,
-		(G.rpy.legacy_version & REPLAY_VERSION_COMPRESSION_BIT) ? "" : "un"
+		G.rpy.parser_meta.legacy_version & ~REPLAY_VERSION_COMPRESSION_BIT,
+		(G.rpy.parser_meta.legacy_version & REPLAY_VERSION_COMPRESSION_BIT) ? "" : "un"
 	);
 	flushline(&sbuf);
 
@@ -228,8 +228,8 @@ static int cmd_info(int argc, char **argv) {
 	strbuf_printf(&sbuf, "Player: %s", G.rpy.name);
 	flushline(&sbuf);
 
-	strbuf_printf(&sbuf, "Flags: 0x%04X : ", G.rpy.flags);
-	dump_gflags(&sbuf, G.rpy.flags);
+	strbuf_printf(&sbuf, "Flags: 0x%04X : ", G.rpy.summary.flags);
+	dump_gflags(&sbuf, G.rpy.summary.flags);
 	flushline(&sbuf);
 
 	strbuf_printf(&sbuf, "Stages: %u", G.rpy.stages.num_elements);
@@ -281,13 +281,19 @@ static int cmd_info(int argc, char **argv) {
 		strbuf_printf(&sbuf, "Skip frames: %u", stg->skip_frames);
 		flushline(&sbuf);
 
-		time_t t = stg->start_time;
-		struct tm *timeinfo = localtime(&t);
-		strftime(tmp, sizeof(tmp), "%Y-%m-%d %H:%M", timeinfo);
-		strbuf_printf(&sbuf, "Starting time: %s", tmp);
+		SDL_DateTime dt = {};
+
+		SDL_TimeToDateTime(stg->start_time, &dt, true);
+		strbuf_printf(&sbuf, "Started at: %04d-%02d-%02d %02d:%02d:%02d.%09d",
+			dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.nanosecond);
 		flushline(&sbuf);
 
-		strbuf_printf(&sbuf, "Starting position: (%i, %i)", stg->plr_pos_x, stg->plr_pos_y);
+		SDL_TimeToDateTime(stg->start_time, &dt, true);
+		strbuf_printf(&sbuf, "Finished at: %04d-%02d-%02d %02d:%02d:%02d.%09d",
+			dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.nanosecond);
+		flushline(&sbuf);
+
+		strbuf_printf(&sbuf, "Starting position: (%g, %g)", re(stg->plr_pos), im(stg->plr_pos));
 		flushline(&sbuf);
 
 		strbuf_printf(&sbuf, "Starting power: %i", stg->plr_power);

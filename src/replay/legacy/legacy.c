@@ -104,8 +104,9 @@ void replay_legacy_convert_event(const LegacyReplayEvent *src, ReplayEvent *dst)
 }
 
 void replay_legacy_convert_stage(LegacyReplayStage *src, ReplayStage *dst) {
-	dst->start_time = src->start_time;
-	dst->init_time = src->init_time;
+	dst->plr_pos = CMPLX(src->plr_pos_x, src->plr_pos_y);
+	dst->start_time = SDL_SECONDS_TO_NS(src->start_time);
+	dst->finish_time = dst->start_time;  // no equivalent
 	dst->rng_seed = src->rng_seed;
 	dst->flags = src->flags;
 	dst->id = src->stage;
@@ -116,8 +117,6 @@ void replay_legacy_convert_stage(LegacyReplayStage *src, ReplayStage *dst) {
 	dst->plr_point_item_value = src->plr_point_item_value;
 	dst->plr_bomb_fragments = src->plr_bomb_fragments;
 	dst->plr_life_fragments = src->plr_life_fragments;
-	dst->plr_pos_x = src->plr_pos_x;
-	dst->plr_pos_y = src->plr_pos_y;
 	dst->plr_power = src->plr_power;
 	dst->plr_lives = src->plr_lives;
 	dst->plr_bombs = src->plr_bombs;
@@ -143,13 +142,15 @@ void replay_legacy_convert(LegacyReplay *src, Replay *dst) {
 	dst->name = src->playername;
 	src->playername = NULL;
 
-	dst->flags = src->flags;
+	dst->summary.flags = src->flags;
 	dst->game_version = src->game_version;
-	dst->legacy_version = src->version;
+	dst->parser_meta.legacy_version = src->version;
 
 	dynarray_ensure_capacity(&dst->stages, src->stages.num_elements);
 	dynarray_foreach_elem(&src->stages, LegacyReplayStage *stg, {
-		replay_legacy_convert_stage(stg, dynarray_append(&dst->stages));
+		replay_legacy_convert_stage(stg, dynarray_append(&dst->stages, {}));
 	});
 	dynarray_free_data(&src->stages);
+
+	replay_update_summary(dst);
 }

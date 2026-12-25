@@ -24,6 +24,7 @@ void replay_reset(Replay *rpy) {
 	dynarray_free_data(&rpy->stages);
 	mem_free(rpy->name);
 	*rpy = (typeof(*rpy)) {};
+	TAISEI_VERSION_GET_CURRENT(&rpy->game_version);
 }
 
 static int replay_getpath(const char *name, bool ext, StringBuffer *buf) {
@@ -61,7 +62,7 @@ static const char *replay_mode_string(ReplayReadMode mode) {
 		return "full";
 	}
 
-	if(mode & REPLAY_READ_META) {
+	if(mode & REPLAY_READ_STAGES) {
 		return "meta";
 	}
 
@@ -157,4 +158,35 @@ int replay_find_stage_idx(Replay *rpy, uint8_t stageid) {
 
 	log_warn("Stage %X was not found in the replay", stageid);
 	return -1;
+}
+
+void replay_update_summary(Replay *rpy) {
+	if(UNLIKELY(!rpy->stages.num_elements)) {
+		return;
+	}
+
+	auto first_stage = dynarray_get_ptr(&rpy->stages, 0);
+	auto final_stage = dynarray_get_ptr(&rpy->stages, rpy->stages.num_elements - 1);
+
+	rpy->summary.difficulty = first_stage->difficulty;
+	rpy->summary.plr_char = first_stage->plr_char;
+	rpy->summary.plr_shot = first_stage->plr_shot;
+	rpy->summary.start_time = first_stage->start_time;
+	rpy->summary.finish_time = final_stage->finish_time;
+	rpy->summary.final_score = final_stage->plr_points_final;
+	rpy->summary.flags = REPLAY_GFLAG_CLEAR;
+
+	dynarray_foreach_elem(&rpy->stages, ReplayStage *stg, {
+		if(stg->flags & REPLAY_SFLAG_CONTINUES) {
+			rpy->summary.flags |= REPLAY_GFLAG_CONTINUES;
+		}
+
+		if(stg->flags & REPLAY_SFLAG_CHEATS) {
+			rpy->summary.flags |= REPLAY_GFLAG_CHEATS;
+		}
+
+		if(!(stg->flags & REPLAY_SFLAG_CLEAR)) {
+			rpy->summary.flags &= ~REPLAY_GFLAG_CLEAR;
+		}
+	});
 }

@@ -269,9 +269,8 @@ static void replayview_drawitem(MenuEntry *e, int item, int cnt, void *ctx) {
 	int columns = sizeof(sizes)/sizeof(float), i, j;
 	float base_size = (SCREEN_W - 110.0) / columns;
 
-	ReplayStage *first_stage = dynarray_get_ptr(&rpy->stages, 0);
-	time_t t = first_stage->start_time;
-	struct tm *timeinfo = localtime(&t);
+	SDL_DateTime dt = {};
+	SDL_TimeToDateTime(rpy->summary.start_time, &dt, true);
 
 	Font *font = res_font("standard");
 
@@ -280,15 +279,17 @@ static void replayview_drawitem(MenuEntry *e, int item, int cnt, void *ctx) {
 		float csize = sizes[i] * base_size;
 		float o = 0;
 
-		for(j = 0; j < i; ++j)
+		for(j = 0; j < i; ++j) {
 			o += sizes[j] * base_size;
+		}
 
 		Alignment a = ALIGN_CENTER;
 
 		switch(i) {
 			case 0:
 				a = ALIGN_LEFT;
-				strftime(tmp, sizeof(tmp), "%Y-%m-%d  %H:%M", timeinfo);
+				snprintf(tmp, sizeof(tmp), "%04d-%02d-%02d %02d:%02d",
+					dt.year, dt.month, dt.day, dt.hour, dt.minute);
 				break;
 
 			case 1:
@@ -298,7 +299,8 @@ static void replayview_drawitem(MenuEntry *e, int item, int cnt, void *ctx) {
 
 			case 2: {
 				a = ALIGN_RIGHT;
-				PlayerMode *plrmode = plrmode_find(first_stage->plr_char, first_stage->plr_shot);
+				PlayerMode *plrmode = plrmode_find(
+					rpy->summary.plr_char, rpy->summary.plr_shot);
 
 				if(plrmode == NULL) {
 					strlcpy(tmp, "?????", sizeof(tmp));
@@ -311,12 +313,13 @@ static void replayview_drawitem(MenuEntry *e, int item, int cnt, void *ctx) {
 
 			case 3:
 				a = ALIGN_CENTER;
-				snprintf(tmp, sizeof(tmp), "%s", difficulty_name(first_stage->difficulty));
+				snprintf(tmp, sizeof(tmp), "%s", difficulty_name(rpy->summary.difficulty));
 				break;
 
 			case 4:
 				a = ALIGN_LEFT;
 				if(rpy->stages.num_elements == 1) {
+					auto first_stage = dynarray_get_ptr(&rpy->stages, 0);  // FIXME
 					StageInfo *stg = stageinfo_get_by_id(first_stage->id);
 
 					if(stg) {
@@ -401,7 +404,10 @@ static int replayview_cmp(const void *a, const void *b) {
 	Replay *arpy = actx->replay;
 	Replay *brpy = bctx->replay;
 
-	return dynarray_get(&brpy->stages, 0).start_time - dynarray_get(&arpy->stages, 0).start_time;
+	auto atime = arpy->summary.start_time;
+	auto btime = brpy->summary.start_time;
+
+	return (btime > atime) - (btime < atime);
 }
 
 static int fill_replayview_menu(MenuData *m) {
@@ -422,7 +428,7 @@ static int fill_replayview_menu(MenuData *m) {
 			continue;
 
 		auto rpy = ALLOC(Replay);
-		if(!replay_load(rpy, filename, REPLAY_READ_META)) {
+		if(!replay_load(rpy, filename, REPLAY_READ_STAGES)) {
 			mem_free(rpy);
 			continue;
 		}
