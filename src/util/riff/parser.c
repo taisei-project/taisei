@@ -194,8 +194,10 @@ static RIFFParserStatus riff_parser_next_chunk_internal(
 	}
 
 	RIFFWireChunk head;
+	int64_t chunk_ofs = pos;
+	int64_t data_ofs = chunk_ofs + sizeof(head);
 
-	if(pos + sizeof(head) > parser->stack->end_ofs) {
+	if(data_ofs > parser->stack->end_ofs) {
 		return (parser->status = RIFF_PARSER_END);
 	}
 
@@ -212,12 +214,10 @@ static RIFFParserStatus riff_parser_next_chunk_internal(
 	RIFFID id = riff_id_from_wire(head.id);
 
 	if(UNLIKELY(!riff_id_valid(id))) {
-		return riff_parser_error(parser, "Chunk at %"PRIi64" is invalid", pos);
+		return riff_parser_error(parser, "Chunk at %"PRIi64" is invalid", chunk_ofs);
 	}
 
 	uint32_t data_size = SDL_Swap32LE(head.data_size);
-	int64_t data_ofs = pos + sizeof(head);
-
 	int64_t next_ofs;
 
 	if(data_size == RIFF_SIZE_UNKNOWN) {
@@ -242,7 +242,7 @@ static RIFFParserStatus riff_parser_next_chunk_internal(
 	*chunk = (RIFFParserChunk) {
 		.id = id,
 		.data_size = data_size,
-		.data_offset = data_ofs,
+		.chunk_offset = chunk_ofs,
 		.next_chunk_offset = next_ofs,
 	};
 
@@ -288,9 +288,9 @@ RIFFParserList *riff_parser_enter_list(
 		return NULL;
 	}
 
-	if(UNLIKELY(pos != chunk->data_offset)) {
+	if(UNLIKELY(pos != chunk->chunk_offset + sizeof(RIFFWireChunk))) {
 		riff_parser_error(parser, "Stream position is not at chunk data offset: %"PRIi64" != %"PRIi64,
-			pos, chunk->data_offset);
+			pos, chunk->chunk_offset + sizeof(RIFFWireChunk));
 		return NULL;
 	}
 

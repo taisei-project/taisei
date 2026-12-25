@@ -19,8 +19,10 @@ typedef struct RIFFParserList RIFFParserList;
 typedef struct RIFFParserChunk {
 	RIFFID id;                  // FourCC id of this chunk
 	uint32_t data_size;         // Size of this chunk's data in bytes (excluding padding byte)
-	int64_t data_offset;        // Absolute offset of this chunk's data in the stream
+	int64_t chunk_offset;       // Absolute offset of this chunk's header in the stream
 	int64_t next_chunk_offset;  // Absolute offset of the next chunk's header
+
+	// To obtain data offsets, add sizeof(RIFFWireChunk) to chunk offsets.
 
 	// NOTE: data_size may be the special value RIFF_SIZE_UNKNOWN.
 	// In that case the chunk is assumed to extend until the end of its container.
