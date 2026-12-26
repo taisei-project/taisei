@@ -68,7 +68,7 @@ void _dynarray_compact(dynarray_size_t sizeof_element, DynamicArray *darr) {
 		if(UNLIKELY(newsize < 1)) {
 			newsize = 1;
 
-			if(UNLIKELY(darr->capacity) == newsize) {
+			if(UNLIKELY(darr->capacity == newsize)) {
 				return;
 			}
 		}
