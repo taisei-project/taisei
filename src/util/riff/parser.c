@@ -52,7 +52,7 @@ INLINE const char *parser_ctx(const RIFFParser *w) {
 	riff_parser_log((p), LOG_WARN, fmt, ##__VA_ARGS__)
 
 static RIFFParserList *riff_parser_list_push(RIFFParser *p, RIFFParserList *l) {
-	auto head = NOT_NULL(p->stack);
+	attr_unused auto head = NOT_NULL(p->stack);
 	assert(l->end_ofs <= head->end_ofs);
 	assert(l->begin_ofs >= head->begin_ofs + sizeof(RIFFWireListChunkData));
 	return list_push(&p->stack, l);
