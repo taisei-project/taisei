@@ -429,10 +429,7 @@ RIFFParserList *riff_parser_expect_and_enter_list(
 	RIFFParser *parser, RIFFParserChunk *chunk, RIFFID chunk_id, RIFFID list_id
 ) {
 	RIFFParserChunk local_chunk;
-
-	if(!chunk) {
-		chunk = &local_chunk;
-	}
+	chunk = chunk ?: &local_chunk;
 
 	auto status = riff_parser_expect_chunk(parser, chunk_id, chunk);
 
@@ -457,4 +454,41 @@ RIFFParserList *riff_parser_expect_and_enter_list(
 	}
 
 	return list;
+}
+
+RIFFParserList *riff_parser_skip_to_and_enter_list(
+	RIFFParser *parser, RIFFParserChunk *chunk, RIFFID chunk_id, RIFFID list_id
+) {
+	RIFFParserChunk local_chunk;
+	chunk = chunk ?: &local_chunk;
+
+	for(;;) {
+		auto status = riff_parser_skip_to_chunk(parser, chunk_id, chunk);
+
+		if(UNLIKELY(status != RIFF_PARSER_OK)) {
+			ensure_error(parser);
+			return NULL;
+		}
+
+		RIFFID this_list_id;
+		auto list = riff_parser_enter_list(parser, chunk, &this_list_id);
+
+		if(UNLIKELY(!list)) {
+			ensure_error(parser);
+			return NULL;
+		}
+
+		if(LIKELY(this_list_id == list_id)) {
+			return list;
+		}
+
+		riff_parser_leave_list(parser, list);
+		riff_parser_warn(parser,
+			"Skipped %s chunk '%s' (%u bytes at %"PRIi64") while looking for %s '%s'",
+			RIFF_ID_STR(chunk->id), RIFF_ID_STR(this_list_id),
+			chunk->data_size, chunk->chunk_offset,
+			RIFF_ID_STR(chunk_id), RIFF_ID_STR(list_id));
+	}
+
+	UNREACHABLE;
 }

@@ -152,6 +152,10 @@ RIFFParserList *riff_parser_expect_and_enter_list(
 	RIFFParser *parser, RIFFParserChunk *chunk, RIFFID chunk_id, RIFFID list_id
 ) attr_nonnull(1);
 
+RIFFParserList *riff_parser_skip_to_and_enter_list(
+	RIFFParser *parser, RIFFParserChunk *chunk, RIFFID chunk_id, RIFFID list_id
+) attr_nonnull(1);
+
 /*
  * Stop processing a list entered by riff_parser_enter_list().
  *
