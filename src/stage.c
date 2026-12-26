@@ -1439,6 +1439,12 @@ static void stage_scene_end(void *ctx) {
 				session->replay.output.stage->flags |= REPLAY_SFLAG_CLEAR;
 			}
 
+			if(session->replay.input.stage) {
+				session->replay.output.stage->finish_time = session->replay.input.stage->finish_time;
+			} else {
+				SDL_GetCurrentTime(&session->replay.output.stage->finish_time);
+			}
+
 			replay_stage_update_final_stats(session->replay.output.stage, &session->plr.stats);
 		}
 	}
