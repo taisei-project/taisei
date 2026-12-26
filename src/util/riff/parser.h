@@ -15,6 +15,7 @@
 
 typedef struct RIFFParser RIFFParser;
 typedef struct RIFFParserList RIFFParserList;
+typedef struct RIFFParserExpectParams RIFFParserExpectParams;
 
 typedef struct RIFFParserChunk {
 	RIFFID id;                  // FourCC id of this chunk
@@ -89,30 +90,19 @@ RIFFParserStatus riff_parser_next_chunk(RIFFParser *parser, RIFFParserChunk *chu
  * Like riff_parser_next_chunk, but returns RIFF_PARSER_ERROR if the chunk's ID doesn't match
  * an expected value. It still advances the stream and fills out `chunk` in that case.
  *
- * This function will not return RIFF_PARSER_END; a premature end of list or file is treated as
- * an error.
+ * The optional RIFFParserExpectParams struct modifies the behavior of this function, see below.
  */
-RIFFParserStatus riff_parser_expect_chunk(RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk)
-	attr_nonnull(1, 3) attr_nodiscard;
-
-RIFFParserStatus riff_parser_expect_chunk_min_size(
-	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, uint32_t min_size
+RIFFParserStatus riff_parser_expect_chunk(
+	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, const RIFFParserExpectParams *params
 ) attr_nonnull(1, 3) attr_nodiscard;
 
-RIFFParserStatus riff_parser_expect_chunk_exact_size(
-	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, uint32_t exact_size
-) attr_nonnull(1, 3) attr_nodiscard;
-
-RIFFParserStatus riff_parser_skip_to_chunk(RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk)
-	attr_nonnull(1, 3) attr_nodiscard;
-
-RIFFParserStatus riff_parser_skip_to_chunk_min_size(
-	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, uint32_t min_size
-) attr_nonnull(1, 3) attr_nodiscard;
-
-RIFFParserStatus riff_parser_skip_to_chunk_exact_size(
-	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, uint32_t exact_size
-) attr_nonnull(1, 3) attr_nodiscard;
+struct RIFFParserExpectParams {
+	uint32_t size;       // chunk data must be >=size
+	bool strict_size;    // if true: chunk data must be == size
+	bool end_ok;         // if false: RIFF_PARSER_END is turned into RIFF_PARSER_ERROR
+	bool skip;           // if true: skip chunks until target is found
+	bool skip_silent;    // if true: do not warn about skipped chunks
+};
 
 /*
  * Enter a list chunk to begin processing its subchunks.
@@ -149,11 +139,8 @@ RIFFParserList *riff_parser_enter_list(
  * `chunk` may be NULL if you don't need information about the list chunk itself.
  */
 RIFFParserList *riff_parser_expect_and_enter_list(
-	RIFFParser *parser, RIFFParserChunk *chunk, RIFFID chunk_id, RIFFID list_id
-) attr_nonnull(1);
-
-RIFFParserList *riff_parser_skip_to_and_enter_list(
-	RIFFParser *parser, RIFFParserChunk *chunk, RIFFID chunk_id, RIFFID list_id
+	RIFFParser *parser, RIFFParserChunk *chunk, RIFFID chunk_id, RIFFID list_id,
+	const RIFFParserExpectParams *params
 ) attr_nonnull(1);
 
 /*
