@@ -363,6 +363,7 @@ RIFFParserList *riff_parser_expect_and_enter_list(
 	const RIFFParserExpectParams *params
 ) {
 	chunk = chunk ?: &(RIFFParserChunk) {};
+	params = params ?: &(RIFFParserExpectParams) {};
 
 	for(;;) {
 		auto status = riff_parser_expect_chunk(parser, chunk_id, chunk, params);
