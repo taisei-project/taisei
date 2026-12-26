@@ -45,6 +45,11 @@ INLINE const char *parser_ctx(const RIFFParser *w) {
 #define riff_parser_sdl_error(p, funcname) \
 	riff_parser_error(p, "%s() failed: %s", funcname, SDL_GetError())
 
+#define riff_parser_warn(p, fmt, ...) ({ \
+	RIFFParser *_p = (p); \
+	log_warn("%s: " fmt, parser_ctx(_p), ##__VA_ARGS__); \
+})
+
 static RIFFParserList *riff_parser_list_push(RIFFParser *p, RIFFParserList *l) {
 	auto head = NOT_NULL(p->stack);
 	assert(l->end_ofs <= head->end_ofs);
@@ -262,8 +267,7 @@ RIFFParserStatus riff_parser_expect_chunk(
 	if(UNLIKELY(status != RIFF_PARSER_OK)) {
 		if(status == RIFF_PARSER_END) {
 			return riff_parser_error(parser,
-				"Expected a '%s' chunk, got end of list",
-				RIFF_ID_STR(id));
+				"Expected a '%s' chunk, got end of list", RIFF_ID_STR(id));
 		}
 
 		return status;
@@ -277,24 +281,36 @@ RIFFParserStatus riff_parser_expect_chunk(
 	return status;
 }
 
+static RIFFParserStatus riff_parser_check_min_size(
+	RIFFParser *parser, const RIFFParserChunk *chunk, uint32_t min_size
+) {
+	if(UNLIKELY(chunk->data_size < min_size)) {
+		return riff_parser_error(parser, "Chunk '%s' is too small: %u < %u",
+			RIFF_ID_STR(chunk->id), chunk->data_size, min_size);
+	}
+
+	return RIFF_PARSER_OK;
+}
+
+static RIFFParserStatus riff_parser_check_exact_size(
+	RIFFParser *parser, const RIFFParserChunk *chunk, uint32_t exact_size
+) {
+	if(UNLIKELY(chunk->data_size != exact_size)) {
+		return riff_parser_error(parser, "Chunk '%s' is of wrong size: %u != %u",
+			RIFF_ID_STR(chunk->id), chunk->data_size, exact_size);
+	}
+
+	return RIFF_PARSER_OK;
+}
+
 RIFFParserStatus riff_parser_expect_chunk_min_size(
 	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, uint32_t min_size
 ) {
 	RIFFParserChunk local_chunk;
 	chunk = chunk ?: &local_chunk;
-
 	auto status = riff_parser_expect_chunk(parser, id, chunk);
-
-	if(UNLIKELY(status == RIFF_PARSER_ERROR)) {
-		return status;
-	}
-
-	if(chunk->data_size < min_size) {
-		return riff_parser_error(parser, "Chunk '%s' is too small: %u < %u",
-			RIFF_ID_STR(id), chunk->data_size, min_size);
-	}
-
-	return status;
+	return LIKELY(status == RIFF_PARSER_OK) ?
+		riff_parser_check_min_size(parser, chunk, min_size) : status;
 }
 
 RIFFParserStatus riff_parser_expect_chunk_exact_size(
@@ -302,19 +318,56 @@ RIFFParserStatus riff_parser_expect_chunk_exact_size(
 ) {
 	RIFFParserChunk local_chunk;
 	chunk = chunk ?: &local_chunk;
-
 	auto status = riff_parser_expect_chunk(parser, id, chunk);
+	return LIKELY(status == RIFF_PARSER_OK) ?
+		riff_parser_check_exact_size(parser, chunk, exact_size) : status;
+}
 
-	if(UNLIKELY(status == RIFF_PARSER_ERROR)) {
-		return status;
+RIFFParserStatus riff_parser_skip_to_chunk(RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk) {
+	assert(riff_id_valid(id));
+
+	for(;;) {
+		auto status = riff_parser_next_chunk_internal(parser, chunk);
+
+		if(UNLIKELY(status != RIFF_PARSER_OK)) {
+			if(status == RIFF_PARSER_END) {
+				return riff_parser_error(parser,
+					"Expected a '%s' chunk, got end of list", RIFF_ID_STR(id));
+			}
+
+			return status;
+		}
+
+		if(LIKELY(chunk->id == id)) {
+			break;
+		}
+
+		riff_parser_warn(parser,
+			"Skipped chunk '%s' (%u bytes at %"PRIi64") while looking for '%s'",
+			RIFF_ID_STR(chunk->id), chunk->data_size, chunk->chunk_offset, RIFF_ID_STR(id));
 	}
 
-	if(chunk->data_size != exact_size) {
-		return riff_parser_error(parser, "Chunk '%s' is of wrong size: %u != %u",
-			RIFF_ID_STR(id), chunk->data_size, exact_size);
-	}
+	return RIFF_PARSER_OK;
+}
 
-	return status;
+RIFFParserStatus riff_parser_skip_to_chunk_min_size(
+	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, uint32_t min_size
+) {
+	RIFFParserChunk local_chunk;
+	chunk = chunk ?: &local_chunk;
+	auto status = riff_parser_skip_to_chunk(parser, id, chunk);
+	return LIKELY(status == RIFF_PARSER_OK) ?
+		riff_parser_check_min_size(parser, chunk, min_size) : status;
+}
+
+RIFFParserStatus riff_parser_skip_to_chunk_exact_size(
+	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, uint32_t exact_size
+) {
+	RIFFParserChunk local_chunk;
+	chunk = chunk ?: &local_chunk;
+	auto status = riff_parser_skip_to_chunk(parser, id, chunk);
+	return LIKELY(status == RIFF_PARSER_OK) ?
+		riff_parser_check_exact_size(parser, chunk, exact_size) : status;
 }
 
 RIFFParserList *riff_parser_enter_list(

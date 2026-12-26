@@ -103,6 +103,17 @@ RIFFParserStatus riff_parser_expect_chunk_exact_size(
 	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, uint32_t exact_size
 ) attr_nonnull(1, 3) attr_nodiscard;
 
+RIFFParserStatus riff_parser_skip_to_chunk(RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk)
+	attr_nonnull(1, 3) attr_nodiscard;
+
+RIFFParserStatus riff_parser_skip_to_chunk_min_size(
+	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, uint32_t min_size
+) attr_nonnull(1, 3) attr_nodiscard;
+
+RIFFParserStatus riff_parser_skip_to_chunk_exact_size(
+	RIFFParser *parser, RIFFID id, RIFFParserChunk *chunk, uint32_t exact_size
+) attr_nonnull(1, 3) attr_nodiscard;
+
 /*
  * Enter a list chunk to begin processing its subchunks.
  *
