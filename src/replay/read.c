@@ -30,7 +30,6 @@ typedef struct ReplayReadContext {
 	SDL_IOStream *io;
 	Replay *rpy;
 	RIFFParser *parser;
-	int64_t base_ofs;
 	ReplayReadMode mode;
 } ReplayReadContext;
 
@@ -77,17 +76,22 @@ static bool replay_read_io_read(ReplayReadContext *ctx, size_t size, void *buf) 
 static bool replay_read_GAME(ReplayReadContext *ctx) {
 	struct {
 		ReplayWireChunk_GAME head;
-		char id[sizeof(REPLAY_TAISEI_GAME_ID)];
+		char id[sizeof(REPLAY_TAISEI_GAME_ID) - 1];
 	} data;
 
 	RIFFParserChunk chunk;
-	CHECK(riff_parser_expect_chunk_min_size(
-		ctx->parser, 'GAME', &chunk, sizeof(data.head))  == RIFF_PARSER_OK);
+
+	CHECK(riff_parser_expect_chunk(ctx->parser, 'GAME', &chunk,
+		&(RIFFParserExpectParams) { .size = sizeof(data.head), }) == RIFF_PARSER_OK);
+
 	CHECK_OR(chunk.data_size == sizeof(data),
 		replay_read_error(ctx, "Replay is for a different game"));
+
 	CHECK(replay_read_io_read(ctx, sizeof(data), &data));
+
 	CHECK_OR(!memcmp(&data.id, REPLAY_TAISEI_GAME_ID, sizeof(data.id)),
 		replay_read_error(ctx, "Replay is for a different game"));
+
 	ctx->rpy->game_version = taisei_version_from_u64(SDL_Swap64LE(data.head.version));
 
 	return true;
@@ -97,7 +101,8 @@ static bool replay_read_NAME(ReplayReadContext *ctx) {
 	const uint max_len = 255;
 	RIFFParserChunk chunk;
 
-	CHECK(riff_parser_skip_to_chunk(ctx->parser, 'NAME', &chunk) == RIFF_PARSER_OK);
+	CHECK(riff_parser_expect_chunk(ctx->parser, 'NAME', &chunk,
+		&(RIFFParserExpectParams) { .skip = true }) == RIFF_PARSER_OK);
 
 	if(UNLIKELY(chunk.data_size > max_len)) {
 		replay_read_warn(ctx, "Name is too long, truncating to %u bytes", max_len);
@@ -112,12 +117,22 @@ static bool replay_read_NAME(ReplayReadContext *ctx) {
 	return true;
 }
 
-static bool replay_read_STGD(ReplayReadContext *ctx, uint idx, ReplayStage *stg) {
+static bool replay_read_STGD(ReplayReadContext *ctx, uint idx, RIFFParserStatus *status) {
 	ReplayWireChunk_STGD data = {};
 	RIFFParserChunk chunk;
 
-	CHECK(riff_parser_expect_chunk_min_size(ctx->parser, 'STGD', &chunk,
-		offsetof(typeof(data), _marker_min_size)) == RIFF_PARSER_OK);
+	*status = riff_parser_expect_chunk(ctx->parser, 'STGD', &chunk,
+		&(RIFFParserExpectParams) {
+			.size = offsetof(typeof(data), _marker_min_size),
+			.end_ok = true,
+			.skip = true,
+		});
+
+	CHECK(*status != RIFF_PARSER_ERROR);
+
+	if(*status == RIFF_PARSER_END) {
+		return true;
+	}
 
 	uint expect_size = sizeof(data);
 	uint read_size = min(expect_size, chunk.data_size);
@@ -128,10 +143,14 @@ static bool replay_read_STGD(ReplayReadContext *ctx, uint idx, ReplayStage *stg)
 
 	CHECK(replay_read_io_read(ctx, read_size, &data));
 
-	assert(!stg->events.data);
-	dynarray_free_data(&stg->events);
+	cmplx plr_pos = replay_cmplx_from_wire(data.plr_pos);
 
-	*stg = (ReplayStage) {
+	if(UNLIKELY(!isfinite(re(plr_pos)) || !isfinite(im(plr_pos)))) {
+		replay_read_error(ctx, "Invalid player position in Stage #%i", idx);
+		return false;
+	}
+
+	*dynarray_append(&ctx->rpy->stages) = (ReplayStage) {
 		.start_time = replay_time_from_wire(data.start_time),
 		.finish_time = replay_time_from_wire(data.finish_time),
 		.rng_seed = LE(data.rng_seed),
@@ -140,7 +159,7 @@ static bool replay_read_STGD(ReplayReadContext *ctx, uint idx, ReplayStage *stg)
 		.flags = LE(data.flags),
 		.id = LE(data.id),
 		.skip_frames = LE(data.skip_frames),
-		.plr_pos = replay_cmplx_from_wire(data.plr_pos),
+		.plr_pos = plr_pos,
 		.plr_points = LE(data.plr_points),
 		.plr_points_final = LE(data.plr_points_final),
 		.plr_point_item_value = LE(data.plr_point_item_value),
@@ -162,30 +181,43 @@ static bool replay_read_STGD(ReplayReadContext *ctx, uint idx, ReplayStage *stg)
 		.difficulty = LE(data.difficulty),
 	};
 
-	if(UNLIKELY(!isfinite(re(stg->plr_pos)) || !isfinite(re(stg->plr_pos)))) {
-		replay_read_error(ctx, "Invalid player position in Stage #%i", idx);
-		return false;
-	}
-
 	return true;
 };
 
-static bool replay_read_STGs(ReplayReadContext *ctx) {
-	auto list = CHECK(riff_parser_skip_to_and_enter_list(ctx->parser, NULL, 'LIST', 'STGs'));
-	uint num_stages = ctx->rpy->stages.num_elements;
+static bool replay_parse_STGs(ReplayReadContext *ctx) {
+	RIFFParserStatus status;
+	for(uint i = 0;; ++i) {
+		CHECK(replay_read_STGD(ctx, i, &status));
 
-	for(uint i = 0; i < num_stages; ++i) {
-		CHECK(replay_read_STGD(ctx, i, dynarray_get_ptr(&ctx->rpy->stages, i)));
+		if(status == RIFF_PARSER_END) {
+			break;
+		}
 	}
 
-	RIFFParserChunk ch;
-	auto status = riff_parser_next_chunk(ctx->parser, &ch);
+	return true;
+}
+
+static bool replay_read_STGs(ReplayReadContext *ctx) {
+	RIFFParserChunk chunk;
+	auto list = CHECK(riff_parser_expect_and_enter_list(
+		ctx->parser, &chunk, 'LIST', 'STGs', &(RIFFParserExpectParams) {
+			.skip = true,
+		}));
+
+	// May be wrong if the replay's STGD chunks are of a different size,
+	// but that's ok, this is just a dynarray reservation hint.
+	uint num_stages_guessed = min(64, chunk.data_size / sizeof(ReplayWireChunk_STGD));
+
+	assert(ctx->rpy->stages.num_elements == 0);
+	dynarray_ensure_capacity(&ctx->rpy->stages, num_stages_guessed);
+
+	bool ok = replay_parse_STGs(ctx);
 	riff_parser_leave_list(ctx->parser, list);
+	CHECK(ok);
 
-	CHECK(status != RIFF_PARSER_ERROR);
-
-	if(UNLIKELY(status != RIFF_PARSER_END)) {
-		replay_read_warn(ctx, "Excess data in stage details list ignored");
+	if(UNLIKELY(ctx->rpy->stages.num_elements == 0)) {
+		replay_read_error(ctx, "No stages in replay");
+		return false;
 	}
 
 	return true;
@@ -220,17 +252,17 @@ static ReadStatus replay_read_riff(
 	};
 
 	RIFFParserChunk riff_chunk;
-	auto riff = riff_parser_expect_and_enter_list(ctx.parser, &riff_chunk, 'RIFF', REPLAY_RIFF_ID);
+	auto riff = riff_parser_expect_and_enter_list(ctx.parser, &riff_chunk, 'RIFF', REPLAY_RIFF_ID, NULL);
 	CHECK_OR(riff != NULL, { return READ_NOT_RIFF; });
-	ctx.base_ofs = riff_chunk.chunk_offset;
 	bool ok = replay_read_riff_parse(&ctx);
 	riff_parser_leave_list(ctx.parser, riff);
+
+	replay_update_summary(rpy);
 
 	if(UNLIKELY(!ok)) {
 		return READ_ERROR;
 	}
 
-	replay_update_summary(rpy);
 	return READ_OK;
 }
 
@@ -256,6 +288,12 @@ bool replay_read(Replay *rpy, SDL_IOStream *file, ReplayReadMode mode) {
 		}
 
 		UNREACHABLE;
+	}
+
+	if(!(mode & REPLAY_READ_META)) {
+		// TODO implement skip to ZEVT
+		mode |= REPLAY_READ_META;
+		replay_reset(rpy);
 	}
 
 	ReadStatus status = WITH_SCRATCH(s, replay_read_riff(s, rpy, file, mode));

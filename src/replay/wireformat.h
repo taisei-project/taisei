@@ -82,8 +82,7 @@ typedef struct attr_packed ReplayWireChunk_NAME {
 
 /*
  * 'STGD' chunk - stage details.
- * These are stored in a 'STGs' LIST chunk in the 'StID' order.
- * The list must contain the same number of entries as in the 'StID' chunk.
+ * These are stored in a 'STGs' LIST chunk.
  *
  * NOTE: This chunk may grow over time.
  * Readers must ignore excess data and fill missing fields with 0s.

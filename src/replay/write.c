@@ -38,6 +38,7 @@ static bool replay_write_stage(RIFFWriter *w, ReplayStage *stg, uint events_offs
 		.events_offset = LE(events_offset),
 		.events_num = LE(stg->events.num_elements),
 		.flags = LE(stg->flags),
+		.id = LE(stg->id),
 		.skip_frames = LE(stg->skip_frames),
 		.plr_pos = replay_cmplx_to_wire(stg->plr_pos),
 		.plr_points = LE(stg->plr_points),
@@ -93,17 +94,8 @@ static bool replay_write_events(SDL_IOStream *io, Replay *rpy, uint num_events) 
 		});
 	});
 
-	int64_t p0 = SDL_TellIO(io);
-
 	auto ok = iostream_write_zstd(io, 22, buffer_size, buffer);
 	mem_free(buffer);
-
-	int64_t p1 = SDL_TellIO(io);
-	uint32_t csize = p1 - p0;
-
-	log_debug("%u / %u = %.2f%% compression ratio",
-		csize, (uint32_t)buffer_size, (100.0 * csize) / buffer_size
-	);
 
 	return ok;
 }
@@ -126,11 +118,8 @@ static bool replay_write_internal(MemArena *arena, Replay *rpy, SDL_IOStream *io
 		.id = REPLAY_TAISEI_GAME_ID,
 	};
 
-	CHECK(riff_writer_add_chunk(w, 'GAME', sizeof(cdata_GAME), &cdata_GAME));
+	CHECK(riff_writer_add_chunk(w, 'GAME', sizeof(cdata_GAME) - 1 /* exclude 0-terminator */, &cdata_GAME));
 	CHECK(riff_writer_add_chunk(w, 'NAME', strlen(rpy->name), rpy->name));
-
-	int64_t stgs_ofs = SDL_TellIO(io);
-	CHECK_OR(stgs_ofs >= 0, log_sdl_error(LOG_ERROR, "SDL_TellIO"));
 
 	auto c_STGs = CHECK(riff_writer_begin_list_chunk(w, 'LIST', 'STGs', RIFF_SIZE_UNKNOWN));
 
@@ -147,9 +136,6 @@ static bool replay_write_internal(MemArena *arena, Replay *rpy, SDL_IOStream *io
 
 	CHECK(riff_writer_end_chunk(c_STGs));
 	release_chunk(&c_STGs);
-
-	int64_t zevt_ofs = SDL_TellIO(io);
-	CHECK_OR(zevt_ofs >= 0, log_sdl_error(LOG_ERROR, "SDL_TellIO"));
 
 	auto c_ZEVT = CHECK(riff_writer_begin_chunk(w, 'ZEVT', RIFF_SIZE_UNKNOWN));
 	CHECK(SDL_WriteU32LE(io, total_num_events));
