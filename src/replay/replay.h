@@ -52,13 +52,12 @@ typedef enum ReplayStageFlags : uint32_t {
 
 typedef enum ReplayReadMode : uint8_t {
 	// bitflags
-	REPLAY_READ_BASIC = (1 << 0),
-	REPLAY_READ_STAGES = (1 << 1),
-	REPLAY_READ_EVENTS = (1 << 2),
+	REPLAY_READ_META = (1 << 0),
+	REPLAY_READ_EVENTS = (1 << 1),
 
 	REPLAY_READ_IGNORE_ERRORS = (1 << 2),
 
-	REPLAY_READ_ALL = REPLAY_READ_BASIC | REPLAY_READ_STAGES | REPLAY_READ_EVENTS,
+	REPLAY_READ_ALL = REPLAY_READ_META | REPLAY_READ_EVENTS,
 } ReplayReadMode;
 
 struct Replay {
@@ -79,9 +78,6 @@ struct Replay {
 
 	struct {
 		// TODO maybe split this off
-
-		uint32_t ofs_chunk_STGs;
-		uint32_t ofs_chunk_ZEVT;
 		uint16_t legacy_version;
 	} parser_meta;
 };

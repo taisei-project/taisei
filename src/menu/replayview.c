@@ -428,7 +428,7 @@ static int fill_replayview_menu(MenuData *m) {
 			continue;
 
 		auto rpy = ALLOC(Replay);
-		if(!replay_load(rpy, filename, REPLAY_READ_STAGES)) {
+		if(!replay_load(rpy, filename, REPLAY_READ_META)) {
 			mem_free(rpy);
 			continue;
 		}

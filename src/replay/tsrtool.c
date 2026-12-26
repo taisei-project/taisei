@@ -288,7 +288,7 @@ static int cmd_info(int argc, char **argv) {
 			dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.nanosecond);
 		flushline(&sbuf);
 
-		SDL_TimeToDateTime(stg->start_time, &dt, true);
+		SDL_TimeToDateTime(stg->finish_time, &dt, true);
 		strbuf_printf(&sbuf, "Finished at: %04d-%02d-%02d %02d:%02d:%02d.%09d",
 			dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.nanosecond);
 		flushline(&sbuf);

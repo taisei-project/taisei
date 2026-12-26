@@ -11,7 +11,6 @@
 
 #include "util.h"
 #include "util/miscmath.h"
-#include "util/riff/riff.h"
 
 /*
  * List ID of the main RIFF chunk
@@ -75,51 +74,11 @@ typedef struct attr_packed ReplayWireChunk_GAME {
 } ReplayWireChunk_GAME;
 
 /*
- * 'CIDX' chunk - index of offsets to important chunks
- *
- * NOTE: This chunk may grow over time.
- * Readers must ignore excess data and fill missing fields with 0s.
- */
-typedef struct attr_packed ReplayWireChunk_CIDX {
-	uint32_t ofs_chunk_STGs;
-	uint32_t ofs_chunk_ZEVT;
-	char _marker_min_size[0];
-} ReplayWireChunk_CIDX;
-
-/*
- * 'SUMM' chunk - non-canonical summary information.
- *
- * May be skipped by readers.
- * This information is derived from canoncical STGD chunks.
- *
- * NOTE: This chunk may grow over time.
- * Readers must ignore excess data and fill missing fields with 0s.
- */
-typedef struct attr_packed ReplayWireChunk_SUMM {
-	uint32_t flags;
-	ReplayWireTime start_time;
-	ReplayWireTime finish_time;
-	uint64_t final_score;
-	uint8_t plr_char;
-	uint8_t plr_shot;
-	uint8_t difficulty;
-	char _marker_min_size[0];
-} ReplayWireChunk_SUMM;
-
-/*
  * 'NAME' chunk - player name.
  */
 typedef struct attr_packed ReplayWireChunk_NAME {
 	char name[];  // UTF8, not null-terminated
 } ReplayWireChunk_NAME;
-
-/*
- * 'StID' chunk - list of stage IDs.
- * Chunk size / sizeof(uint16_t) == total number of stages in the replay.
- */
-typedef struct attr_packed ReplayWireChunk_StID {
-	uint16_t stage_id[];
-} ReplayWireChunk_StID;
 
 /*
  * 'STGD' chunk - stage details.
@@ -136,9 +95,8 @@ typedef struct attr_packed ReplayWireChunk_STGD {
 	uint32_t events_offset;	// index into decompressed array, not file offset
 	uint32_t events_num;
 	uint32_t flags;
+	uint16_t id;
 	uint16_t skip_frames;
-	uint8_t difficulty;
-	uint8_t plr_inputflags;
 	ReplayWireCmplx64 plr_pos;
 	uint64_t plr_points;
 	uint64_t plr_points_final;
@@ -151,12 +109,14 @@ typedef struct attr_packed ReplayWireChunk_STGD {
 	uint8_t plr_bombs;
 	uint8_t plr_char;
 	uint8_t plr_shot;
+	uint8_t plr_inputflags;
 	uint8_t plr_stage_bombs_used_final;
 	uint8_t plr_stage_continues_used_final;
 	uint8_t plr_stage_lives_used_final;
 	uint8_t plr_total_bombs_used;
 	uint8_t plr_total_continues_used;
 	uint8_t plr_total_lives_used;
+	uint8_t difficulty;
 	char _marker_min_size[0];
 } ReplayWireChunk_STGD;
 

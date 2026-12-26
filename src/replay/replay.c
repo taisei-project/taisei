@@ -62,7 +62,7 @@ static const char *replay_mode_string(ReplayReadMode mode) {
 		return "full";
 	}
 
-	if(mode & REPLAY_READ_STAGES) {
+	if(mode & REPLAY_READ_META) {
 		return "meta";
 	}
 

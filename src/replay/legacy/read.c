@@ -363,7 +363,7 @@ bool replay_legacy_read(LegacyReplay *rpy, SDL_IOStream *file, ReplayReadMode mo
 	};
 	auto ctx = &_ctx;
 
-	if(mode & REPLAY_READ_STAGES) {
+	if(mode & REPLAY_READ_META) {
 		*rpy = (typeof(*rpy)) {};
 
 		if(filesize > 0 && filesize <= sizeof(replay_legacy_magic_header) + 2) {
@@ -415,7 +415,7 @@ bool replay_legacy_read(LegacyReplay *rpy, SDL_IOStream *file, ReplayReadMode mo
 	}
 
 	if(mode & REPLAY_READ_EVENTS) {
-		if(!(mode & REPLAY_READ_STAGES)) {
+		if(!(mode & REPLAY_READ_META)) {
 			if(!rpy->fileoffset) {
 				log_fatal("%s: Tried to read events before reading metadata", iostream_get_name(ctx->stream));
 			}

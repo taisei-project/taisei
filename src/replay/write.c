@@ -6,12 +6,13 @@
  * Copyright (c) 2012-2026, Andrei Alexeyev <akari@taisei-project.org>.
  */
 
-#include "iostream/iostream_zstd.h"
 #include "replay.h"
 #include "wireformat.h"
 
+#include "iostream/iostream_zstd.h"
 #include "log.h"
 #include "memory/scratch.h"
+#include "util/byteswap.h"
 #include "util/riff/writer.h"
 
 DIAGNOSTIC(ignored "-Wgnu-variable-sized-type-not-at-end")
@@ -31,33 +32,33 @@ INLINE void release_chunk(RIFFWriterChunk **chunk) {
 
 static bool replay_write_stage(RIFFWriter *w, ReplayStage *stg, uint events_offset) {
 	ReplayWireChunk_STGD cdata_STGD = {
-		.start_time = stg->start_time,
-		.finish_time = stg->finish_time,
-		.rng_seed = stg->rng_seed,
-		.events_offset = events_offset,
-		.events_num = stg->events.num_elements,
-		.flags = stg->flags,
-		.skip_frames = stg->skip_frames,
-		.difficulty = stg->difficulty,
+		.start_time = replay_time_to_wire(stg->start_time),
+		.finish_time = replay_time_to_wire(stg->finish_time),
+		.rng_seed = LE(stg->rng_seed),
+		.events_offset = LE(events_offset),
+		.events_num = LE(stg->events.num_elements),
+		.flags = LE(stg->flags),
+		.skip_frames = LE(stg->skip_frames),
 		.plr_pos = replay_cmplx_to_wire(stg->plr_pos),
-		.plr_points = stg->plr_points,
-		.plr_points_final = stg->plr_points_final,
-		.plr_point_item_value = stg->plr_point_item_value,
-		.plr_graze = stg->plr_graze,
-		.plr_power = stg->plr_power,
-		.plr_life_fragments = stg->plr_life_fragments,
-		.plr_bomb_fragments = stg->plr_bomb_fragments,
-		.plr_lives = stg->plr_lives,
-		.plr_bombs = stg->plr_bombs,
-		.plr_char = stg->plr_char,
-		.plr_shot = stg->plr_shot,
-		.plr_inputflags = stg->plr_inputflags,
-		.plr_stage_bombs_used_final = stg->plr_stage_bombs_used_final,
-		.plr_stage_continues_used_final = stg->plr_stage_continues_used_final,
-		.plr_stage_lives_used_final = stg->plr_stage_lives_used_final,
-		.plr_total_bombs_used = stg->plr_total_bombs_used,
-		.plr_total_continues_used = stg->plr_total_continues_used,
-		.plr_total_lives_used = stg->plr_total_lives_used,
+		.plr_points = LE(stg->plr_points),
+		.plr_points_final = LE(stg->plr_points_final),
+		.plr_point_item_value = LE(stg->plr_point_item_value),
+		.plr_graze = LE(stg->plr_graze),
+		.plr_power = LE(stg->plr_power),
+		.plr_life_fragments = LE(stg->plr_life_fragments),
+		.plr_bomb_fragments = LE(stg->plr_bomb_fragments),
+		.plr_lives = LE(stg->plr_lives),
+		.plr_bombs = LE(stg->plr_bombs),
+		.plr_char = LE(stg->plr_char),
+		.plr_shot = LE(stg->plr_shot),
+		.plr_inputflags = LE(stg->plr_inputflags),
+		.plr_stage_bombs_used_final = LE(stg->plr_stage_bombs_used_final),
+		.plr_stage_continues_used_final = LE(stg->plr_stage_continues_used_final),
+		.plr_stage_lives_used_final = LE(stg->plr_stage_lives_used_final),
+		.plr_total_bombs_used = LE(stg->plr_total_bombs_used),
+		.plr_total_continues_used = LE(stg->plr_total_continues_used),
+		.plr_total_lives_used = LE(stg->plr_total_lives_used),
+		.difficulty = LE(stg->difficulty),
 	};
 
 	return riff_writer_add_chunk(w, 'STGD', sizeof(cdata_STGD), &cdata_STGD);
@@ -126,28 +127,7 @@ static bool replay_write_internal(MemArena *arena, Replay *rpy, SDL_IOStream *io
 	};
 
 	CHECK(riff_writer_add_chunk(w, 'GAME', sizeof(cdata_GAME), &cdata_GAME));
-
-	ReplayWireChunk_CIDX cdata_CIDX = {};
-	auto c_CIDX = CHECK(riff_writer_reserve_chunk(w, 'CIDX', sizeof(cdata_CIDX)));
-
-	ReplayWireChunk_SUMM cdata_SUMM = {
-		.flags = SDL_Swap32LE(rpy->summary.flags),
-		.start_time = replay_time_to_wire(rpy->summary.start_time),
-		.finish_time = replay_time_to_wire(rpy->summary.finish_time),
-		.final_score = SDL_Swap64LE(rpy->summary.final_score),
-		.difficulty = rpy->summary.difficulty,
-		.plr_char = rpy->summary.plr_char,
-		.plr_shot = rpy->summary.plr_shot,
-	};
-
-	CHECK(riff_writer_add_chunk(w, 'SUMM', sizeof(cdata_SUMM), &cdata_SUMM));
 	CHECK(riff_writer_add_chunk(w, 'NAME', strlen(rpy->name), rpy->name));
-
-	auto ids = ARENA_ALLOC_ARRAY(arena, num_stages, uint16_t);
-	dynarray_foreach(&rpy->stages, uint i, ReplayStage *stg, {
-		ids[i] = SDL_Swap16LE(stg->id);
-	});
-	CHECK(riff_writer_add_chunk(w, 'StID', num_stages * sizeof(uint16_t), ids));
 
 	int64_t stgs_ofs = SDL_TellIO(io);
 	CHECK_OR(stgs_ofs >= 0, log_sdl_error(LOG_ERROR, "SDL_TellIO"));
@@ -177,10 +157,6 @@ static bool replay_write_internal(MemArena *arena, Replay *rpy, SDL_IOStream *io
 	CHECK(riff_writer_end_chunk(c_ZEVT));
 
 	CHECK(riff_writer_end_chunk(main));
-
-	cdata_CIDX.ofs_chunk_STGs = SDL_Swap32LE((uint32_t)(stgs_ofs - base_ofs));
-	cdata_CIDX.ofs_chunk_ZEVT = SDL_Swap32LE((uint32_t)(zevt_ofs - base_ofs));
-	CHECK(riff_writer_replace_chunk(c_CIDX, sizeof(cdata_CIDX), &cdata_CIDX));
 
 	SDL_FlushIO(io);
 	return true;
