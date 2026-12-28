@@ -6,6 +6,7 @@
  * Copyright (c) 2012-2026, Andrei Alexeyev <akari@taisei-project.org>.
  */
 
+#include "iostream/iostream_zstd.h"
 #include "legacy/legacy.h"
 #include "replay.h"
 #include "util/byteswap.h"
@@ -31,6 +32,7 @@ typedef struct ReplayReadContext {
 	Replay *rpy;
 	RIFFParser *parser;
 	ReplayReadMode mode;
+	uint32_t num_events_expected;
 } ReplayReadContext;
 
 #define CHECK_OR(expr, onfail) ({ \
@@ -46,6 +48,8 @@ typedef struct ReplayReadContext {
 
 #define replay_read_error(ctx, fmt, ...) replay_read_log(LOG_ERROR, ctx, fmt, ##__VA_ARGS__)
 #define replay_read_warn(ctx, fmt, ...)  replay_read_log(LOG_WARN,  ctx, fmt, ##__VA_ARGS__)
+
+#define MAX_EVENTS (UINT32_MAX / (4 * sizeof(uint16_t)))
 
 static bool replay_read_io_read(ReplayReadContext *ctx, size_t size, void *buf) {
 	size_t read = SDL_ReadIO(ctx->io, buf, size);
@@ -150,12 +154,21 @@ static bool replay_read_STGD(ReplayReadContext *ctx, uint idx, RIFFParserStatus 
 		return false;
 	}
 
+	uint32_t num_events = LE(data.num_events);
+	uint32_t num_events_capacity = MAX_EVENTS - ctx->num_events_expected;
+
+	if(UNLIKELY(num_events_capacity > num_events_capacity)) {
+		replay_read_error(ctx, "Too many events in replay");
+		return false;
+	}
+
+	ctx->num_events_expected += num_events;
+
 	*dynarray_append(&ctx->rpy->stages) = (ReplayStage) {
 		.start_time = replay_time_from_wire(data.start_time),
 		.finish_time = replay_time_from_wire(data.finish_time),
 		.rng_seed = LE(data.rng_seed),
-		.events_ofs = LE(data.events_offset),
-		.events_num = LE(data.events_num),
+		.events_num = num_events,
 		.flags = LE(data.flags),
 		.id = LE(data.id),
 		.skip_frames = LE(data.skip_frames),
@@ -182,7 +195,7 @@ static bool replay_read_STGD(ReplayReadContext *ctx, uint idx, RIFFParserStatus 
 	};
 
 	return true;
-};
+}
 
 static bool replay_parse_STGs(ReplayReadContext *ctx) {
 	RIFFParserStatus status;
@@ -223,15 +236,89 @@ static bool replay_read_STGs(ReplayReadContext *ctx) {
 	return true;
 }
 
+static bool replay_parse_ZEVT(
+	ReplayReadContext *ctx, uint32_t num_events, size_t buffer_size, uint16_t *buffer
+) {
+	CHECK(replay_read_io_read(ctx, buffer_size, buffer));
+
+	uint32_t e = 0;
+	uint32_t prev_frame = 0;
+	size_t stride = num_events;
+
+	dynarray_foreach_elem(&ctx->rpy->stages, ReplayStage *stg, {
+		stg->events.num_elements = 0;
+		dynarray_ensure_capacity(&stg->events, stg->events_num);
+
+		while(stg->events.num_elements < stg->events_num) {
+			assert(e < num_events);
+
+			uint16_t dframe_hi = LE(buffer[e + 0 * stride]);
+			uint16_t dframe_lo = LE(buffer[e + 1 * stride]);
+			uint16_t e_type    = LE(buffer[e + 2 * stride]);
+			uint16_t e_value   = LE(buffer[e + 3 * stride]);
+
+			uint32_t e_frame = prev_frame + ((dframe_hi << 16) | dframe_lo);
+			prev_frame = e_frame;
+
+			dynarray_append(&stg->events, (ReplayEvent) {
+				.frame = e_frame,
+				.type = e_type,
+				.value = e_value,
+			});
+
+			++e;
+		}
+	});
+
+	return true;
+}
+
 static bool replay_read_ZEVT(ReplayReadContext *ctx) {
-	replay_read_error(ctx, "TODO not implemented");
-	return false;
+	ReplayWireChunk_ZEVT data;
+	RIFFParserChunk chunk;
+
+	CHECK(riff_parser_expect_chunk(ctx->parser, 'ZEVT', &chunk,
+		&(RIFFParserExpectParams) {
+			.size = sizeof(data),
+			.skip = true,
+			.skip_silent = !(ctx->mode & REPLAY_READ_META),
+		}) == RIFF_PARSER_OK);
+
+	CHECK(replay_read_io_read(ctx, sizeof(data), &data));
+	data.num_events = LE(data.num_events);
+
+	if(UNLIKELY(data.num_events != ctx->num_events_expected)) {
+		replay_read_error(ctx, "Expected %u events, got %u",
+			ctx->num_events_expected, data.num_events);
+		return false;
+	}
+
+	size_t buffer_size = 4 * data.num_events * sizeof(uint16_t);
+	uint16_t *buffer = mem_alloc(buffer_size);
+
+	auto prev_io = ctx->io;
+	ctx->io = iostream_wrap_zstd_reader(ctx->io, buffer_size, false);
+	bool ok = replay_parse_ZEVT(ctx, data.num_events, buffer_size, buffer);
+	SDL_CloseIO(ctx->io);
+	ctx->io = prev_io;
+	mem_free(buffer);
+	CHECK(ok);
+
+	return true;
 }
 
 static bool replay_read_riff_parse(ReplayReadContext *ctx) {
-	CHECK(replay_read_GAME(ctx));
-	CHECK(replay_read_NAME(ctx));
-	CHECK(replay_read_STGs(ctx));
+	if(ctx->mode & REPLAY_READ_META) {
+		CHECK(replay_read_GAME(ctx));
+		CHECK(replay_read_NAME(ctx));
+		CHECK(replay_read_STGs(ctx));
+	} else {
+		assert(ctx->rpy->stages.data != NULL);
+
+		dynarray_foreach_elem(&ctx->rpy->stages, ReplayStage *stg, {
+			ctx->num_events_expected += stg->events_num;
+		});
+	}
 
 	if(ctx->mode & REPLAY_READ_EVENTS) {
 		CHECK(replay_read_ZEVT(ctx));
@@ -288,12 +375,6 @@ bool replay_read(Replay *rpy, SDL_IOStream *file, ReplayReadMode mode) {
 		}
 
 		UNREACHABLE;
-	}
-
-	if(!(mode & REPLAY_READ_META)) {
-		// TODO implement skip to ZEVT
-		mode |= REPLAY_READ_META;
-		replay_reset(rpy);
 	}
 
 	ReadStatus status = WITH_SCRATCH(s, replay_read_riff(s, rpy, file, mode));

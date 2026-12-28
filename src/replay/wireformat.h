@@ -91,8 +91,7 @@ typedef struct attr_packed ReplayWireChunk_STGD {
 	ReplayWireTime start_time;
 	ReplayWireTime finish_time;
 	uint64_t rng_seed;
-	uint32_t events_offset;	// index into decompressed array, not file offset
-	uint32_t events_num;
+	uint32_t num_events;
 	uint32_t flags;
 	uint16_t id;
 	uint16_t skip_frames;

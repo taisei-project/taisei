@@ -30,13 +30,12 @@ INLINE void release_chunk(RIFFWriterChunk **chunk) {
 	*chunk = NULL;
 }
 
-static bool replay_write_stage(RIFFWriter *w, ReplayStage *stg, uint events_offset) {
+static bool replay_write_stage(RIFFWriter *w, ReplayStage *stg) {
 	ReplayWireChunk_STGD cdata_STGD = {
 		.start_time = replay_time_to_wire(stg->start_time),
 		.finish_time = replay_time_to_wire(stg->finish_time),
 		.rng_seed = LE(stg->rng_seed),
-		.events_offset = LE(events_offset),
-		.events_num = LE(stg->events.num_elements),
+		.num_events = LE(stg->events.num_elements),
 		.flags = LE(stg->flags),
 		.id = LE(stg->id),
 		.skip_frames = LE(stg->skip_frames),
@@ -84,10 +83,10 @@ static bool replay_write_events(SDL_IOStream *io, Replay *rpy, uint num_events) 
 		dynarray_foreach_elem(&stg->events, ReplayEvent *evt, {
 			uint32_t dframe = evt->frame - prev_frame;
 
-			buffer[i + 0 * stride] = SDL_Swap16LE((uint16_t)(dframe >> 16));
-			buffer[i + 1 * stride] = SDL_Swap16LE((uint16_t)(dframe & 0xffff));
-			buffer[i + 2 * stride] = SDL_Swap16LE(evt->type);
-			buffer[i + 3 * stride] = SDL_Swap16LE(evt->value);
+			buffer[i + 0 * stride] = LE((uint16_t)(dframe >> 16));
+			buffer[i + 1 * stride] = LE((uint16_t)(dframe & 0xffff));
+			buffer[i + 2 * stride] = LE(evt->type);
+			buffer[i + 3 * stride] = LE(evt->value);
 
 			prev_frame = evt->frame;
 			++i;
@@ -114,7 +113,7 @@ static bool replay_write_internal(MemArena *arena, Replay *rpy, SDL_IOStream *io
 		ReplayWireChunk_GAME head;
 		char id[sizeof(REPLAY_TAISEI_GAME_ID)];
 	} cdata_GAME = {
-		.head.version = SDL_Swap64LE(taisei_version_to_u64(&rpy->game_version)),
+		.head.version = LE(taisei_version_to_u64(&rpy->game_version)),
 		.id = REPLAY_TAISEI_GAME_ID,
 	};
 
@@ -125,7 +124,7 @@ static bool replay_write_internal(MemArena *arena, Replay *rpy, SDL_IOStream *io
 
 	uint64_t total_num_events = 0;
 	dynarray_foreach_elem(&rpy->stages, ReplayStage *stg, {
-		CHECK(replay_write_stage(w, stg, total_num_events));
+		CHECK(replay_write_stage(w, stg));
 		total_num_events += stg->events.num_elements;
 	});
 
