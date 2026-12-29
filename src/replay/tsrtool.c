@@ -211,14 +211,37 @@ static void flushline(StringBuffer *sbuf) {
 	strbuf_clear(sbuf);
 }
 
+static int dump_time(StringBuffer *sbuf, SDL_Time t) {
+	SDL_DateTime dt = {};
+	SDL_TimeToDateTime(t, &dt, true);
+	return strbuf_printf(sbuf, "%04d-%02d-%02d %02d:%02d:%02d.%09d",
+		dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.nanosecond);
+}
+
+static int dump_char(StringBuffer *sbuf, CharacterID pchar, ShotModeID pmod) {
+	PlayerMode *pm = plrmode_find(pchar, pmod);
+
+	if(pm) {
+		char tmp[128];
+		plrmode_repr(tmp, sizeof(tmp), pm, false);
+		return strbuf_cat(sbuf, tmp);
+	}
+
+	return strbuf_printf(sbuf, "Character: Unknown (0x%02X, 0x%02X)", pchar, pmod);
+}
+
 static int cmd_info(int argc, char **argv) {
 	StringBuffer sbuf = { &G.arena };
 
-	strbuf_printf(&sbuf,
-		"Struct version: %i %scompressed",
-		G.rpy.parser_meta.legacy_version & ~REPLAY_VERSION_COMPRESSION_BIT,
-		(G.rpy.parser_meta.legacy_version & REPLAY_VERSION_COMPRESSION_BIT) ? "" : "un"
-	);
+	if(G.rpy.parser_meta.legacy_version) {
+		strbuf_printf(&sbuf,
+			"Legacy replay, struct version: %i %scompressed",
+			G.rpy.parser_meta.legacy_version & ~REPLAY_VERSION_COMPRESSION_BIT,
+			(G.rpy.parser_meta.legacy_version & REPLAY_VERSION_COMPRESSION_BIT) ? "" : "un"
+		);
+	} else {
+		strbuf_printf(&sbuf, "RIFF/TSR2 replay");
+	}
 	flushline(&sbuf);
 
 	strbuf_cat(&sbuf, "Game version: ");
@@ -228,17 +251,36 @@ static int cmd_info(int argc, char **argv) {
 	strbuf_printf(&sbuf, "Player: %s", G.rpy.name);
 	flushline(&sbuf);
 
+	strbuf_printf(&sbuf, "\n-- Summary --");
+	flushline(&sbuf);
+
 	strbuf_printf(&sbuf, "Flags: 0x%04X : ", G.rpy.summary.flags);
 	dump_gflags(&sbuf, G.rpy.summary.flags);
+	flushline(&sbuf);
+
+	strbuf_cat(&sbuf, "Started at: ");
+	dump_time(&sbuf, G.rpy.summary.start_time);
+	flushline(&sbuf);
+
+	strbuf_cat(&sbuf, "Finished at: ");
+	dump_time(&sbuf, G.rpy.summary.finish_time);
+	flushline(&sbuf);
+
+	strbuf_printf(&sbuf, "Final score: %"PRIu64, G.rpy.summary.final_score);
+	flushline(&sbuf);
+
+	strbuf_cat(&sbuf, "Character: ");
+	dump_char(&sbuf, G.rpy.summary.plr_char, G.rpy.summary.plr_shot);
+	flushline(&sbuf);
+
+	strbuf_printf(&sbuf, "Difficulty: %s", difficulty_name(G.rpy.summary.difficulty));
 	flushline(&sbuf);
 
 	strbuf_printf(&sbuf, "Stages: %u", G.rpy.stages.num_elements);
 	flushline(&sbuf);
 
 	dynarray_foreach(&G.rpy.stages, int stgnum, ReplayStage *stg, {
-		char tmp[128];
-
-		strbuf_printf(&sbuf, "\nStage #%i", stgnum);
+		strbuf_printf(&sbuf, "\n-- Stage #%i --", stgnum);
 		flushline(&sbuf);
 
 		strbuf_printf(&sbuf, "ID: 0x%04X", stg->id);
@@ -256,16 +298,8 @@ static int cmd_info(int argc, char **argv) {
 
 		flushline(&sbuf);
 
-		PlayerMode *pm = plrmode_find(stg->plr_char, stg->plr_shot);
-
-		if(pm) {
-			plrmode_repr(tmp, sizeof(tmp), pm, false);
-			strbuf_printf(&sbuf, "Character: %s", tmp);
-		} else {
-			strbuf_printf(&sbuf,
-				"Character: Unknown (0x%02X, 0x%02X)", stg->plr_char, stg->plr_shot);
-		}
-
+		strbuf_cat(&sbuf, "Character: ");
+		dump_char(&sbuf, stg->plr_char, stg->plr_shot);
 		flushline(&sbuf);
 
 		strbuf_printf(&sbuf, "Difficulty: %s", difficulty_name(stg->difficulty));
@@ -281,16 +315,12 @@ static int cmd_info(int argc, char **argv) {
 		strbuf_printf(&sbuf, "Skip frames: %u", stg->skip_frames);
 		flushline(&sbuf);
 
-		SDL_DateTime dt = {};
-
-		SDL_TimeToDateTime(stg->start_time, &dt, true);
-		strbuf_printf(&sbuf, "Started at: %04d-%02d-%02d %02d:%02d:%02d.%09d",
-			dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.nanosecond);
+		strbuf_cat(&sbuf, "Started at: ");
+		dump_time(&sbuf, stg->start_time);
 		flushline(&sbuf);
 
-		SDL_TimeToDateTime(stg->finish_time, &dt, true);
-		strbuf_printf(&sbuf, "Finished at: %04d-%02d-%02d %02d:%02d:%02d.%09d",
-			dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.nanosecond);
+		strbuf_cat(&sbuf, "Finished at: ");
+		dump_time(&sbuf, stg->finish_time);
 		flushline(&sbuf);
 
 		strbuf_printf(&sbuf, "Starting position: (%g, %g)", re(stg->plr_pos), im(stg->plr_pos));
