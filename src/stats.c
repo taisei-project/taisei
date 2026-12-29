@@ -15,6 +15,11 @@ const char *stat_name(StatID id) {
 		[STAT_LIVES_USED]               = "lives used",
 		[STAT_BOMBS_USED]               = "bombs used",
 		[STAT_CONTINUES_USED]           = "continues used",
+		[STAT_DEATHBOMBS_USED]          = "deathbombs used",
+		[STAT_SURGES_ACTIVATED]         = "surges activated",
+		[STAT_SURGES_BROKEN]            = "surges broken",
+		[STAT_SPELLS_SEEN]              = "spell cards seen",
+		[STAT_SPELLS_CAPTURED]          = "spell cards captured",
 	};
 
 	static_assert(countof(names) == NUM_STATS);

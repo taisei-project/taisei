@@ -326,29 +326,24 @@ static int cmd_info(int argc, char **argv) {
 		dump_inflags(&sbuf, stg->plr_inputflags);
 		flushline(&sbuf);
 
-		strbuf_printf(&sbuf, "Starting total lives used: %u", stg->plr_total_lives_used);
-		flushline(&sbuf);
-
-		strbuf_printf(&sbuf, "Starting total bombs used: %u", stg->plr_total_bombs_used);
-		flushline(&sbuf);
-
-		strbuf_printf(&sbuf, "Starting total continues used: %u", stg->plr_total_continues_used);
-		flushline(&sbuf);
-
 		strbuf_printf(&sbuf, "Starting score: %llu", (unsigned long long)stg->plr_points);
 		flushline(&sbuf);
 
 		strbuf_printf(&sbuf, "Final score: %llu", (unsigned long long)stg->plr_points_final);
 		flushline(&sbuf);
 
-		strbuf_printf(&sbuf, "Final lives used (this stage): %u", stg->plr_stage_lives_used_final);
-		flushline(&sbuf);
+		#define _print_stat_initial(type, statname, statidx) \
+			strbuf_printf(&sbuf, "Initial %s (total): %u", \
+				stat_name(statidx), stg->stat_initial_##statname); \
+			flushline(&sbuf); \
 
-		strbuf_printf(&sbuf, "Final bombs used (this stage): %u", stg->plr_stage_bombs_used_final);
-		flushline(&sbuf);
+		#define _print_stat_delta(type, statname, statidx) \
+			strbuf_printf(&sbuf, "Final %s (this stage): %u", \
+				stat_name(statidx), stg->stat_delta_##statname); \
+			flushline(&sbuf);
 
-		strbuf_printf(&sbuf, "Final continues used (this stage): %u", stg->plr_stage_continues_used_final);
-		flushline(&sbuf);
+		REPLAY_STATS(_print_stat_initial)
+		REPLAY_STATS(_print_stat_delta)
 
 		strbuf_printf(&sbuf, "Events: %u", stg->events.num_elements);
 		flushline(&sbuf);

@@ -9,6 +9,8 @@
 #pragma once
 #include "taisei.h"
 
+#include "./stats.h"
+
 #include "util.h"
 #include "util/miscmath.h"
 
@@ -109,15 +111,51 @@ typedef struct attr_packed ReplayWireChunk_STGD {
 	uint8_t plr_char;
 	uint8_t plr_shot;
 	uint8_t plr_inputflags;
-	uint8_t plr_stage_bombs_used_final;
-	uint8_t plr_stage_continues_used_final;
-	uint8_t plr_stage_lives_used_final;
-	uint8_t plr_total_bombs_used;
-	uint8_t plr_total_continues_used;
-	uint8_t plr_total_lives_used;
+
+	// NOTE: REPLAY_STATS() deliberately not used here, the layout must be explicit.
+
+	uint8_t stat_delta_bombs_used;
+	uint8_t stat_delta_continues_used;
+	uint8_t stat_delta_lives_used;
+
+	uint8_t stat_initial_bombs_used;
+	uint8_t stat_initial_continues_used;
+	uint8_t stat_initial_lives_used;
+
 	uint8_t difficulty;
+
 	char _marker_min_size[0];
+
+	uint8_t stat_initial_deathbombs_used;
+	uint8_t stat_delta_deathbombs_used;
+
+	uint8_t stat_initial_spells_captured;
+	uint8_t stat_delta_spells_captured;
+
+	uint8_t stat_initial_spells_seen;
+	uint8_t stat_delta_spells_seen;
+
+	uint8_t stat_initial_surges_activated;
+	uint8_t stat_delta_surges_activated;
+
+	uint8_t stat_initial_surges_broken;
+	uint8_t stat_delta_surges_broken;
 } ReplayWireChunk_STGD;
+
+// Make sure STGD contains every stat from REPLAY_STATS with the correct types
+
+#define _check_stat_field_type(type, field) \
+	static_assert(\
+		__builtin_types_compatible_p(type, typeof(((ReplayWireChunk_STGD){}).field)), \
+		"Field " #field " has incorrect type");
+
+#define _check_stat(type, statname, ...) \
+	_check_stat_field_type(type, stat_initial_##statname) \
+	_check_stat_field_type(type, stat_delta_##statname) \
+
+REPLAY_STATS(_check_stat)
+#undef _check_stat
+#undef _check_stat_field_type
 
 /*
  * 'ZEVT' chunk - compressed events array.

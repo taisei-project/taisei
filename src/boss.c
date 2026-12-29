@@ -23,7 +23,6 @@
 #include "stageobjects.h"
 #include "stages/stage5/stage5.h"  // for unlockable bonus BGM
 #include "stagetext.h"
-#include "taisei_app.h"
 #include "util/env.h"
 #include "util/glm.h"
 #include "video.h"
@@ -1029,6 +1028,7 @@ static void boss_give_spell_bonus(Boss *boss, Attack *a, Player *plr) {
 
 	if(!bonus.failed) {
 		play_sfx("spellclear");
+		stats_track_counter(&plr->stats, STAT_SPELLS_CAPTURED);
 	}
 }
 
@@ -1468,6 +1468,8 @@ void boss_start_next_attack(Boss *b, Attack *a) {
 				.move = move_linear(vrng_sign(rng[2]) * 10 * vrng_range(rng[3], 1, 4)),
 			);
 		}
+
+		stats_track_counter(&GAME.plr.stats, STAT_SPELLS_SEEN);
 	}
 
 	clear_hazards_and_enemies();
