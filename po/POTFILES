@@ -361,7 +361,6 @@ src/replay/legacy/legacy.h
 src/replay/legacy/read.c
 src/replay/legacy/rw_common.h
 src/replay/legacy/struct.h
-src/replay/legacy/write.c
 src/replay/play.c
 src/replay/read.c
 src/replay/replay.c
