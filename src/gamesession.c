@@ -168,6 +168,16 @@ static void game_session_live_post_stage(GameSession *game) {
 	game_session_finish(game);
 }
 
+static bool game_session_maybe_fail_verification(GameSession *game) {
+	if(game_is_replay_verification(game)) {
+		game->gameover = GAMEOVER_ABORT;
+		game_session_finish(game);
+		return true;
+	}
+
+	return false;
+}
+
 static void game_session_replay_next_stage(GameSession *game) {
 	Replay *rpy = NOT_NULL(game->replay.input.replay);
 	ReplayStage *rstg = NOT_NULL(game->replay.input.stage);
@@ -182,6 +192,10 @@ static void game_session_replay_next_stage(GameSession *game) {
 
 		log_warn("Invalid stage %X in replay at %zi skipped", rstg->id, rstg - rpy->stages.data);
 		rstg = ++game->replay.input.stage;
+
+		if(game_session_maybe_fail_verification(game)) {
+			return;
+		}
 	}
 
 	if(!stage) {
@@ -192,6 +206,10 @@ static void game_session_replay_next_stage(GameSession *game) {
 	if(!(game->plr.mode = plrmode_find(rstg->plr_char, rstg->plr_shot))) {
 		log_warn("Stage stage %X in replay at %zi skipped: invalid player mode %i/%i",
 			rstg->id, rstg - rpy->stages.data, rstg->plr_char, rstg->plr_shot);
+
+		if(game_session_maybe_fail_verification(game)) {
+			return;
+		}
 
 		++game->replay.input.stage;
 		game_session_replay_next_stage(game);
