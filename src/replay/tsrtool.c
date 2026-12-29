@@ -143,6 +143,11 @@ static int cmd_trim(int argc, char **argv) {
 	return 1;
 }
 
+static int cmd_update_summary(int argc, char **argv) {
+	replay_update_summary(&G.rpy);
+	return 0;
+}
+
 #define APPEND_FLAG_SEPARATOR() \
 	if(first) { \
 		first = false; \
@@ -387,6 +392,7 @@ static Command commands[] = {
 	{ "drop",               0, cmd_drop, },
 	{ "isolate",            0, cmd_isolate, },
 	{ "info",               0, cmd_info, },
+	{ "update-summary",     0, cmd_update_summary, },
 };
 
 int tsrtool_main(int argc, char **argv) {
