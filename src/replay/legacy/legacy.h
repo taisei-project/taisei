@@ -14,14 +14,12 @@
 
 uint32_t replay_legacy_struct_stage_metadata_checksum(LegacyReplayStage *stg, uint16_t version);
 
-SDL_IOStream *replay_legacy_wrap_stream_compress(uint16_t version, SDL_IOStream *io, bool autoclose);
 SDL_IOStream *replay_legacy_wrap_stream_decompress(uint16_t version, SDL_IOStream *io, bool autoclose);
 
 void replay_legacy_stage_destroy_events(LegacyReplayStage *stg);
 void replay_legacy_destroy_events(LegacyReplay *rpy);
 
 bool replay_legacy_read(LegacyReplay *rpy, SDL_IOStream *file, ReplayReadMode mode);
-bool replay_legacy_write(LegacyReplay *rpy, SDL_IOStream *file, uint16_t version);
 
 void replay_legacy_convert(LegacyReplay *src, Replay *dst);
 void replay_legacy_convert_stage(LegacyReplayStage *src, ReplayStage *dst);

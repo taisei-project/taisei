@@ -69,14 +69,6 @@ uint32_t replay_legacy_struct_stage_metadata_checksum(LegacyReplayStage *stg, ui
 	return cs;
 }
 
-SDL_IOStream *replay_legacy_wrap_stream_compress(uint16_t version, SDL_IOStream *io, bool autoclose) {
-	if((version & ~REPLAY_VERSION_COMPRESSION_BIT) >= REPLAY_STRUCT_VERSION_TS104000_REV1) {
-		return iostream_wrap_zstd_writer(io, -1, 22, autoclose);
-	} else {
-		return iostream_wrap_zlib_writer(io, IOSTREAM_DEFLATE_LEVEL_DEFAULT, autoclose);
-	}
-}
-
 SDL_IOStream *replay_legacy_wrap_stream_decompress(uint16_t version, SDL_IOStream *io, bool autoclose) {
 	if((version & ~REPLAY_VERSION_COMPRESSION_BIT) >= REPLAY_STRUCT_VERSION_TS104000_REV1) {
 		return iostream_wrap_zstd_reader(io, -1, autoclose);
