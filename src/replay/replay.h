@@ -132,7 +132,7 @@ bool replay_write(Replay *rpy, SDL_IOStream *file) attr_nonnull_all;
 bool replay_read(Replay *rpy, SDL_IOStream *file, ReplayReadMode mode) attr_nonnull(1, 2);
 
 bool replay_save(Replay *rpy, const char *name) attr_nonnull_all;
-bool replay_save_syspath(Replay *rpy, const char *path, uint16_t version) attr_nonnull_all;
+bool replay_save_syspath(Replay *rpy, const char *path) attr_nonnull_all;
 bool replay_load(Replay *rpy, const char *name, ReplayReadMode mode) attr_nonnull_all;
 bool replay_load_syspath(Replay *rpy, const char *path, ReplayReadMode mode) attr_nonnull_all;
 bool replay_load_vfspath(Replay *rpy, const char *path, ReplayReadMode mode) attr_nonnull_all;

@@ -25,12 +25,9 @@ typedef struct Command {
 
 static struct {
 	Replay rpy;
-	uint16_t save_version;
 	ReplayStage *active_stage;
 	MemArena arena;
-} G = {
-	.save_version = REPLAY_STRUCT_VERSION_WRITE,
-};
+} G = {};
 
 static int cmd_reset(int argc, char **argv) {
 	replay_reset(&G.rpy);
@@ -48,29 +45,8 @@ static int cmd_load(int argc, char **argv) {
 	return 1;
 }
 
-static int cmd_version(int argc, char **argv) {
-	++argv;
-
-	if(!strcmp(*argv, "default")) {
-		G.save_version = REPLAY_STRUCT_VERSION_WRITE;
-	} else {
-		char *endp = *argv;
-		G.save_version = strtol(*argv, &endp, 10);
-
-		while(isspace(*endp)) {
-			++endp;
-		}
-
-		if(strcmp(endp, "u")) {
-			G.save_version |= REPLAY_VERSION_COMPRESSION_BIT;
-		}
-	}
-
-	return 1;
-}
-
 static int cmd_save(int argc, char **argv) {
-	if(!replay_save_syspath(&G.rpy, argv[1], G.save_version)) {
+	if(!replay_save_syspath(&G.rpy, argv[1])) {
 		return -1;
 	}
 
@@ -385,7 +361,6 @@ static Command commands[] = {
 	{ "reset",              0, cmd_reset, },
 	{ "load",               1, cmd_load,           "load <filename.tsr>" },
 	{ "save",               1, cmd_save,           "save <filename.tsr>" },
-	{ "version",            1, cmd_version,        "version <default>|(<version>[u])" },
 	{ "stage",              1, cmd_stage,          "stage <num>" },
 	{ "skip",               1, cmd_skip,           "skip <numframes>" },
 	{ "trim",               1, cmd_trim,           "trim <numframes>" },
