@@ -73,7 +73,7 @@ MenuData *create_gameover_menu(const GameoverMenuParams *params) {
 		ctx->base.title = _("Game Over");
 
 		StringBuffer s = { acquire_scratch_arena() };
-		int c = MAX_CONTINUES - params->game->plr.stats.total.continues_used;
+		int c = MAX_CONTINUES - params->game->plr.stats.total.counters[STAT_CONTINUES_USED];
 		bool have_continues = c > 0;
 
 		if(have_continues) {

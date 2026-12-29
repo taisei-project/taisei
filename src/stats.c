@@ -10,29 +10,34 @@
 
 #include "log.h"
 
+const char *stat_name(StatID id) {
+	static const char *names[] = {
+		[STAT_LIVES_USED]               = "lives used",
+		[STAT_BOMBS_USED]               = "bombs used",
+		[STAT_CONTINUES_USED]           = "continues used",
+	};
+
+	static_assert(countof(names) == NUM_STATS);
+
+	uint idx = id;
+	assume(idx < countof(names));
+	return NOT_NULL(names[idx]);
+}
+
 void stats_init(Stats *stats) {
 	*stats = (typeof(*stats)) {};
 }
 
-void stats_track_life_used(Stats *stats) {
-	stats->total.lives_used++;
-	stats->stage.lives_used++;
-	log_debug("lives used (total): %d", stats->total.lives_used);
-	log_debug("lives used (stage): %d", stats->stage.lives_used);
-}
+void stats_track_counter(Stats *stats, StatID id) {
+	uint idx = id;
+	assume(idx < NUM_STATS);
 
-void stats_track_bomb_used(Stats *stats) {
-	stats->total.bombs_used++;
-	stats->stage.bombs_used++;
-	log_debug("bombs used (total): %d", stats->total.bombs_used);
-	log_debug("bombs used (stage): %d", stats->stage.bombs_used);
-}
+	stats->total.counters[idx]++;
+	stats->stage.counters[idx]++;
 
-void stats_track_continue_used(Stats *stats) {
-	stats->total.continues_used++;
-	stats->stage.continues_used++;
-	log_debug("bombs used (total): %d", stats->total.continues_used);
-	log_debug("bombs used (stage): %d", stats->stage.continues_used);
+	const char *name = stat_name(id);
+	log_info("%s (total): %d", name, stats->total.counters[idx]);
+	log_info("%s (stage): %d", name, stats->stage.counters[idx]);
 }
 
 void stats_stage_reset(Stats *stats) {

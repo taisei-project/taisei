@@ -623,7 +623,7 @@ DEFINE_TASK(player_logic) {
 			plr->point_item_value = PLR_START_PIV;
 			plr->life_fragments = 0;
 			plr->bomb_fragments = 0;
-			stats_track_continue_used(&plr->stats);
+			stats_track_counter(&plr->stats, STAT_CONTINUES_USED);
 			player_set_power(plr, 0);
 			stage_clear_hazards(CLEAR_HAZARDS_ALL);
 			spawn_items(plr->deathpos, ITEM_POWER, (int)ceil(PLR_MAX_POWER_EFFECTIVE/(real)POWER_VALUE));
@@ -686,7 +686,7 @@ static bool player_bomb(Player *plr) {
 	}
 
 	if(player_can_bomb(plr)) {
-		stats_track_bomb_used(&plr->stats);
+		stats_track_counter(&plr->stats, STAT_BOMBS_USED);
 		player_fail_spell(plr);
 		// player_cancel_powersurge(plr);
 		// stage_clear_hazards(CLEAR_HAZARDS_ALL);
@@ -1084,7 +1084,7 @@ void player_realdeath(Player *plr) {
 	plr->bomb_fragments = 0;
 	plr->voltage *= 0.9;
 	plr->lives--;
-	stats_track_life_used(&plr->stats);
+	stats_track_counter(&plr->stats, STAT_LIVES_USED);
 }
 
 static void player_death_effect_draw_overlay(Projectile *p, int t, ProjDrawRuleArgs args) {

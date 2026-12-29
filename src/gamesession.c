@@ -87,7 +87,7 @@ static void game_session_show_ending(CallChainResult ccr) {
 	PlayerCharacter *character = plr->mode->character;
 	PlrCharEndingCutscene *ec_id;
 
-	if(plr->stats.total.continues_used) {
+	if(plr->stats.total.counters[STAT_CONTINUES_USED]) {
 		ec_id = &character->ending.bad;
 	} else {
 		ec_id = &character->ending.good;

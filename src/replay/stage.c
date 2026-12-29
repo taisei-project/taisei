@@ -22,9 +22,9 @@ ReplayStage *replay_stage_new(Replay *rpy, StageInfo *stage, uint64_t start_time
 
 	s->plr_pos = plr->pos;
 	s->plr_points = plr->points;
-	s->plr_total_lives_used = plr->stats.total.lives_used;
-	s->plr_total_bombs_used = plr->stats.total.bombs_used;
-	s->plr_total_continues_used = plr->stats.total.continues_used;
+	s->plr_total_lives_used = min(plr->stats.total.counters[STAT_LIVES_USED], 255);
+	s->plr_total_bombs_used = min(plr->stats.total.counters[STAT_BOMBS_USED], 255);
+	s->plr_total_continues_used = min(plr->stats.total.counters[STAT_CONTINUES_USED], 255);
 	s->plr_char = plr->mode->character->id;
 	s->plr_shot = plr->mode->shot_mode;
 	s->plr_lives = plr->lives;
@@ -42,9 +42,9 @@ ReplayStage *replay_stage_new(Replay *rpy, StageInfo *stage, uint64_t start_time
 
 void replay_stage_sync_player_state(ReplayStage *stg, Player *plr) {
 	plr->points = stg->plr_points;
-	plr->stats.total.lives_used = stg->plr_total_lives_used;
-	plr->stats.total.bombs_used = stg->plr_total_bombs_used;
-	plr->stats.total.continues_used = stg->plr_total_continues_used;
+	plr->stats.total.counters[STAT_LIVES_USED] = stg->plr_total_lives_used;
+	plr->stats.total.counters[STAT_BOMBS_USED] = stg->plr_total_bombs_used;
+	plr->stats.total.counters[STAT_CONTINUES_USED] = stg->plr_total_continues_used;
 	plr->mode = plrmode_find(stg->plr_char, stg->plr_shot);
 	plr->pos = stg->plr_pos;
 	plr->lives = stg->plr_lives;
@@ -58,9 +58,9 @@ void replay_stage_sync_player_state(ReplayStage *stg, Player *plr) {
 }
 
 void replay_stage_update_final_stats(ReplayStage *stg, const Stats *stats) {
-	stg->plr_stage_lives_used_final = stats->stage.lives_used;
-	stg->plr_stage_bombs_used_final = stats->stage.bombs_used;
-	stg->plr_stage_continues_used_final = stats->stage.continues_used;
+	stg->plr_stage_lives_used_final = min(stats->stage.counters[STAT_LIVES_USED], 255);
+	stg->plr_stage_bombs_used_final = min(stats->stage.counters[STAT_BOMBS_USED], 255);
+	stg->plr_stage_continues_used_final = min(stats->stage.counters[STAT_CONTINUES_USED], 255);
 }
 
 void replay_stage_event(ReplayStage *stg, uint32_t frame, uint8_t type, uint16_t value) {

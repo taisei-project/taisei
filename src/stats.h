@@ -11,18 +11,24 @@
 
 typedef struct Stats Stats;
 
+typedef enum StatID {
+	STAT_LIVES_USED,
+	STAT_BOMBS_USED,
+	STAT_CONTINUES_USED,
+
+	NUM_STATS,
+} StatID;
+
+typedef struct StatCounters {
+	uint32_t counters[NUM_STATS];
+} StatCounters;
+
 struct Stats {
-	struct {
-		int lives_used;
-		int bombs_used;
-		int continues_used;
-	} total, stage;
+	StatCounters total, stage;
 };
 
-void stats_init(Stats *stats);
+void stats_init(Stats *stats) attr_nonnull(1);
+void stats_track_counter(Stats *stats, StatID id) attr_nonnull(1);
+void stats_stage_reset(Stats *stats) attr_nonnull(1);
 
-void stats_track_life_used(Stats *stats);
-void stats_track_bomb_used(Stats *stats);
-void stats_track_continue_used(Stats *stats);
-
-void stats_stage_reset(Stats *stats);
+const char *stat_name(StatID id) attr_returns_nonnull;

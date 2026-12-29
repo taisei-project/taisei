@@ -344,7 +344,7 @@ static void gameover_menu_result(CallChainResult ccr) {
 	switch(action) {
 		case GAMEOVERMENU_ACTION_QUIT:
 		case GAMEOVERMENU_ACTION_DEFAULT:
-			if(game->plr.stats.total.continues_used >= MAX_CONTINUES) {
+			if(game->plr.stats.total.counters[STAT_CONTINUES_USED] >= MAX_CONTINUES) {
 				stage->gameover = GAMEOVER_DEFEAT;
 			} else {
 				stage->gameover = GAMEOVER_ABORT;
@@ -1501,7 +1501,7 @@ static void stage_scene_end(void *ctx) {
 }
 
 void stage_unlock_bgm(const char *bgm) {
-	if(GAME.replay.input.replay == NULL && !GAME.plr.stats.total.continues_used) {
+	if(GAME.replay.input.replay == NULL && !GAME.plr.stats.total.counters[STAT_CONTINUES_USED]) {
 		progress_unlock_bgm(bgm);
 	}
 }
