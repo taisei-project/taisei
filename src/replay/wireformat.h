@@ -93,6 +93,7 @@ typedef struct attr_packed ReplayWireChunk_STGD {
 	uint64_t rng_seed;
 	uint32_t num_events;
 	uint32_t flags;
+	uint32_t _reserved0;
 	uint16_t id;
 	uint16_t skip_frames;
 	ReplayWireCmplx64 plr_pos;
