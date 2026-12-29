@@ -126,7 +126,7 @@ bool replay_load_syspath(Replay *rpy, const char *path, ReplayReadMode mode) {
 	return result;
 }
 
-bool replay_save_syspath(Replay *rpy, const char *path, uint16_t version) {
+bool replay_save_syspath(Replay *rpy, const char *path) {
 	log_info("Saving %s", path);
 	SDL_IOStream *file;
 
