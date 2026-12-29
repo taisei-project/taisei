@@ -185,13 +185,14 @@ static bool replay_read_STGD(ReplayReadContext *ctx, uint idx, RIFFParserStatus 
 		.plr_char = LE(data.plr_char),
 		.plr_shot = LE(data.plr_shot),
 		.plr_inputflags = LE(data.plr_inputflags),
-		.plr_stage_bombs_used_final = LE(data.plr_stage_bombs_used_final),
-		.plr_stage_continues_used_final = LE(data.plr_stage_continues_used_final),
-		.plr_stage_lives_used_final = LE(data.plr_stage_lives_used_final),
-		.plr_total_bombs_used = LE(data.plr_total_bombs_used),
-		.plr_total_continues_used = LE(data.plr_total_continues_used),
-		.plr_total_lives_used = LE(data.plr_total_lives_used),
 		.difficulty = LE(data.difficulty),
+
+		#define _copy_stat(type, statname, ...) \
+			.stat_initial_##statname = LE(data.stat_initial_##statname), \
+			.stat_delta_##statname = LE(data.stat_delta_##statname), \
+
+		REPLAY_STATS(_copy_stat)
+		#undef _copy_stat
 	};
 
 	return true;

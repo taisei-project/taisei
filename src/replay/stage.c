@@ -22,9 +22,6 @@ ReplayStage *replay_stage_new(Replay *rpy, StageInfo *stage, uint64_t start_time
 
 	s->plr_pos = plr->pos;
 	s->plr_points = plr->points;
-	s->plr_total_lives_used = min(plr->stats.total.counters[STAT_LIVES_USED], 255);
-	s->plr_total_bombs_used = min(plr->stats.total.counters[STAT_BOMBS_USED], 255);
-	s->plr_total_continues_used = min(plr->stats.total.counters[STAT_CONTINUES_USED], 255);
 	s->plr_char = plr->mode->character->id;
 	s->plr_shot = plr->mode->shot_mode;
 	s->plr_lives = plr->lives;
@@ -36,15 +33,18 @@ ReplayStage *replay_stage_new(Replay *rpy, StageInfo *stage, uint64_t start_time
 	s->plr_point_item_value = plr->point_item_value;
 	s->plr_inputflags = plr->inputflags;
 
+	#define _copy_stat(type, statname, statidx) \
+		s->stat_initial_##statname = min(plr->stats.total.counters[statidx], (type)~0);
+
+	REPLAY_STATS(_copy_stat)
+	#undef _copy_stat
+
 	log_debug("Created a new stage %p in replay %p", (void*)s, (void*)rpy);
 	return s;
 }
 
 void replay_stage_sync_player_state(ReplayStage *stg, Player *plr) {
 	plr->points = stg->plr_points;
-	plr->stats.total.counters[STAT_LIVES_USED] = stg->plr_total_lives_used;
-	plr->stats.total.counters[STAT_BOMBS_USED] = stg->plr_total_bombs_used;
-	plr->stats.total.counters[STAT_CONTINUES_USED] = stg->plr_total_continues_used;
 	plr->mode = plrmode_find(stg->plr_char, stg->plr_shot);
 	plr->pos = stg->plr_pos;
 	plr->lives = stg->plr_lives;
@@ -55,12 +55,20 @@ void replay_stage_sync_player_state(ReplayStage *stg, Player *plr) {
 	plr->graze = stg->plr_graze;
 	plr->point_item_value = stg->plr_point_item_value;
 	plr->inputflags = stg->plr_inputflags;
+
+	#define _copy_stat(type, statname, statidx) \
+		plr->stats.total.counters[statidx] = stg->stat_initial_##statname;
+
+	REPLAY_STATS(_copy_stat)
+	#undef _copy_stat
 }
 
 void replay_stage_update_final_stats(ReplayStage *stg, const Stats *stats) {
-	stg->plr_stage_lives_used_final = min(stats->stage.counters[STAT_LIVES_USED], 255);
-	stg->plr_stage_bombs_used_final = min(stats->stage.counters[STAT_BOMBS_USED], 255);
-	stg->plr_stage_continues_used_final = min(stats->stage.counters[STAT_CONTINUES_USED], 255);
+	#define _copy_stat(type, statname, statidx) \
+		stg->stat_delta_##statname = min(stats->stage.counters[statidx], (type)~0);
+
+	REPLAY_STATS(_copy_stat)
+	#undef _copy_stat
 }
 
 void replay_stage_event(ReplayStage *stg, uint32_t frame, uint8_t type, uint16_t value) {

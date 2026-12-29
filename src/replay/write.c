@@ -52,13 +52,14 @@ static bool replay_write_stage(RIFFWriter *w, ReplayStage *stg) {
 		.plr_char = LE(stg->plr_char),
 		.plr_shot = LE(stg->plr_shot),
 		.plr_inputflags = LE(stg->plr_inputflags),
-		.plr_stage_bombs_used_final = LE(stg->plr_stage_bombs_used_final),
-		.plr_stage_continues_used_final = LE(stg->plr_stage_continues_used_final),
-		.plr_stage_lives_used_final = LE(stg->plr_stage_lives_used_final),
-		.plr_total_bombs_used = LE(stg->plr_total_bombs_used),
-		.plr_total_continues_used = LE(stg->plr_total_continues_used),
-		.plr_total_lives_used = LE(stg->plr_total_lives_used),
 		.difficulty = LE(stg->difficulty),
+
+		#define _copy_stat(type, statname, ...) \
+			.stat_initial_##statname = LE(stg->stat_initial_##statname), \
+			.stat_delta_##statname = LE(stg->stat_delta_##statname), \
+
+		REPLAY_STATS(_copy_stat)
+		#undef _copy_stat
 	};
 
 	return riff_writer_add_chunk(w, 'STGD', sizeof(cdata_STGD), &cdata_STGD);

@@ -115,12 +115,12 @@ void replay_legacy_convert_stage(LegacyReplayStage *src, ReplayStage *dst) {
 	dst->plr_char = src->plr_char;
 	dst->plr_shot = src->plr_shot;
 	dst->plr_inputflags = src->plr_inputflags;
-	dst->plr_stage_bombs_used_final = src->plr_stage_bombs_used_final;
-	dst->plr_stage_continues_used_final = src->plr_stage_continues_used_final;
-	dst->plr_stage_lives_used_final = src->plr_stage_lives_used_final;
-	dst->plr_total_bombs_used = src->plr_total_bombs_used;
-	dst->plr_total_continues_used = src->plr_total_continues_used;
-	dst->plr_total_lives_used = src->plr_total_lives_used;
+	dst->stat_delta_bombs_used = src->plr_stage_bombs_used_final;
+	dst->stat_delta_continues_used = src->plr_stage_continues_used_final;
+	dst->stat_delta_lives_used = src->plr_stage_lives_used_final;
+	dst->stat_initial_bombs_used = src->plr_total_bombs_used;
+	dst->stat_initial_continues_used = src->plr_total_continues_used;
+	dst->stat_initial_lives_used = src->plr_total_lives_used;
 	dst->difficulty = src->diff;
 
 	dynarray_ensure_capacity(&dst->events, src->events.num_elements);

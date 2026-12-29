@@ -9,6 +9,8 @@
 #pragma once
 #include "taisei.h"
 
+#include "./stats.h"
+
 #include "dynarray.h"
 #include "util/callchain.h"
 #include "version.h"
@@ -109,14 +111,15 @@ struct ReplayStage {
 	uint8_t plr_char;
 	uint8_t plr_shot;
 	uint8_t plr_inputflags;
-	uint8_t plr_stage_bombs_used_final;
-	uint8_t plr_stage_continues_used_final;
-	uint8_t plr_stage_lives_used_final;
-	uint8_t plr_total_bombs_used;
-	uint8_t plr_total_continues_used;
-	uint8_t plr_total_lives_used;
 
 	uint8_t difficulty;
+
+	#define _stat_fields(type, statname, ...) \
+		type stat_initial_##statname; \
+		type stat_delta_##statname; \
+
+	REPLAY_STATS(_stat_fields)
+	#undef _stat_fields
 };
 
 typedef struct ReplayEvent {

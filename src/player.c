@@ -700,6 +700,8 @@ static bool player_bomb(Player *plr) {
 			if(plr->bombs) {
 				plr->bombs--;
 			}
+
+			stats_track_counter(&plr->stats, STAT_DEATHBOMBS_USED);
 		}
 
 		if(plr->bombs < 0) {
@@ -746,6 +748,7 @@ static bool player_powersurge(Player *plr) {
 	stagetext_add(_("Power Surge!"), plr->pos - 64 * I, ALIGN_CENTER, res_font("standard"), RGBA(0.75, 0.75, 0.75, 0.75), 0, 45, 10, 20);
 
 	INVOKE_TASK(powersurge_player_particles, ENT_BOX(plr));
+	stats_track_counter(&plr->stats, STAT_SURGES_ACTIVATED);
 
 	return true;
 }
@@ -1009,6 +1012,10 @@ static void player_powersurge_expired(Player *plr, bool is_break) {
 	);
 
 	plr->powersurge.damage_done = 0;
+
+	if(is_break) {
+		stats_track_counter(&plr->stats, STAT_SURGES_BROKEN);
+	}
 }
 
 static bool _player_cancel_powersurge(Player *plr, bool is_break) {
