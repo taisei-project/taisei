@@ -451,6 +451,7 @@ if do_link_check
             override_options : ['b_lundef=true'],
             build_by_default : true,
             install : false,
+            link_args : taisei_link_args,
         )
     endforeach
 endif
