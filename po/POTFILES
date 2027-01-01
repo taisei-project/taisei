@@ -369,6 +369,7 @@ src/replay/stage.c
 src/replay/stage.h
 src/replay/state.c
 src/replay/state.h
+src/replay/stats.h
 src/replay/tsrtool.c
 src/replay/tsrtool.h
 src/replay/wireformat.h
@@ -613,6 +614,7 @@ src/transition_rules.h
 src/util.h
 src/util/assert.c
 src/util/assert.h
+src/util/byteswap.h
 src/util/callchain.h
 src/util/compat.h
 src/util/compat_cmplx.h
