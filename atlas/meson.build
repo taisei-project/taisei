@@ -46,6 +46,7 @@ atlases = [
     ['common_ui',   []],
     ['portraits',   ['--tsatlas-sort=perimeter']],
     ['special',     []],
+    ['temp_stagex', []],
 ]
 
 atlas_profiles = [
