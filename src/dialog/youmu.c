@@ -620,20 +620,12 @@ DIALOG_TASK(youmu, StageExPreBoss) {
 	MSG(youmu, "‘The slings and arrows of outrageous fortune’, perhaps?");
 	FACE(youmu, smug);
 	MSG(youmu, "Given the ostentatiousness of this contraption we find ourselves in.");
-
-	MSG(yumemi, "Outrageous fortune? Perish the thought.");
-	FACE(yumemi, normal);
-	MSG(yumemi, "Hmm…");
-	FACE(yumemi, surprised);
-	MSG(yumemi, "… so the swordswoman has actual katanas…");
-	FACE(yumemi, smug);
 	FACE(youmu, normal);
+
+	FACE(yumemi, smug);
 	MSG(yumemi, "Hilarious.");
 	FACE(yumemi, normal);
-	MSG(yumemi, "In my time, those swords of yours were banned over two hundred years ago.");
-	MSG(yumemi, "The great machine of war became more detached and brutal ever since the Industrial Revolution. Nobody has any use for them.");
-	FACE(yumemi, eyes_closed);
-	MSG(yumemi, "Just another relic of human history.");
+	MSG(yumemi, "In my time, those swords of yours were banned over two centuries years ago.");
 
 	FACE(youmu, eyes_closed);
 	MSG(youmu, "Yes, I am aware of the Outside World’s current martial doctrines.");
@@ -641,13 +633,11 @@ DIALOG_TASK(youmu, StageExPreBoss) {
 	MSG(youmu, "And I’m glad to hear that you agree, that these are more… elegant weapons, for a more honourable age.");
 
 	FACE(yumemi, surprised);
-	MSG(yumemi, "…");
 	MSG(yumemi, "(First Shakespeare, and then…)");
 	FACE(yumemi, normal);
-	MSG(yumemi, "Your martial art is a pastime of the wealthy.");
+	MSG(yumemi, "It's a pastime of the wealthy.");
 	FACE(youmu, normal);
 	FACE(yumemi, eyes_closed);
-	MSG(yumemi, "But of course, I’m sure many people fruitlessly ‘train’ in virtual reality with those weapons, for absolutely no purpose other than delusions of grandeur.");
 
 	MSG(youmu, "Fine blades such as these are hard to come by for the working class, it’s true.");
 	FACE(youmu, chuuni);
@@ -671,14 +661,11 @@ DIALOG_TASK(youmu, StageExPreBoss) {
 	MSG(youmu, "Yes, you’ve lost the spark which gives one meaning in life.");
 
 	FACE(yumemi, normal);
-	MSG(yumemi, "You know nothing about me.");
 	MSG(yumemi, "You exist in an unreal world, living a false life, surrounded by simple and childish delusions about your powers and abilities.");
 
 	FACE(youmu, smug);
 	MSG(youmu, "As opposed to whom? You?");
 
-	FACE(yumemi, surprised);
-	MSG(yumemi, "Y—…");
 	FACE(yumemi, eyes_closed);
 	MSG(yumemi, "Yes. Me.");
 
